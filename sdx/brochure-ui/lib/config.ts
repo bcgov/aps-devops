@@ -1,7 +1,7 @@
 import { parse } from "@std/yaml";
 import type { SiteConfig } from "../types.ts";
 
-const configText = await Deno.readTextFile(
-  new URL("../config.yaml", import.meta.url),
-);
+const configPath = Deno.env.get("SDX_UI_CONFIG") ??
+  new URL("../config.yaml", import.meta.url);
+const configText = await Deno.readTextFile(configPath);
 export const config = parse(configText) as SiteConfig;

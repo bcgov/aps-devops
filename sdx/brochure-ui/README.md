@@ -84,6 +84,18 @@ deno task build:client
 deno run --allow-net --allow-read --allow-env --allow-write main.ts
 ```
 
+### Tests
+
+From this directory, use Deno 2.8.0 to run the same checks as CI:
+
+```sh
+deno check --frozen main.ts
+deno task test
+```
+
+The test task uses the checked-in `fixtures/test-site.yaml` and runs without
+network permissions. It does not require a local `config.yaml`.
+
 ### Docker
 
 Build the production image:

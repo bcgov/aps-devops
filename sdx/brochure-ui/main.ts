@@ -1481,7 +1481,7 @@ async function handleConnections(
   }
   const flashKind = url.searchParams.get("flash");
   const flashMsg = url.searchParams.get("msg");
-  const flash =
+  const flash: { kind: "error" | "success"; message: string } | null =
     flashKind === "success" || flashKind === "error"
       ? { kind: flashKind, message: flashMsg ?? "" }
       : null;
