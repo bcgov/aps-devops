@@ -55,7 +55,7 @@ function b64u(bytes: ArrayBuffer | Uint8Array): string {
   for (const x of b) s += String.fromCharCode(x);
   return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
-function b64uDecode(s: string): Uint8Array {
+function b64uDecode(s: string): Uint8Array<ArrayBuffer> {
   s = s.replace(/-/g, "+").replace(/_/g, "/");
   while (s.length % 4) s += "=";
   const bin = atob(s);
@@ -122,8 +122,20 @@ function publicBase(req: Request): URL {
   const proto = req.headers.get("x-forwarded-proto");
   const host = req.headers.get("x-forwarded-host");
   if (proto) url.protocol = proto.split(",")[0].trim() + ":";
-  if (host) url.host = host.split(",")[0].trim();
+  if (host) {
+    url.port = "";
+    url.host = host.split(",")[0].trim();
+  }
   return url;
+}
+
+export function hasSameRequestOrigin(req: Request): boolean {
+  const origin = req.headers.get("origin");
+  const site = req.headers.get("sec-fetch-site");
+  if (!origin || (site && site !== "same-origin")) return false;
+
+  const external = publicBase(req);
+  return origin === external.origin;
 }
 
 function cookieFlags(req: Request): string {

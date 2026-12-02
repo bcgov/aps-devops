@@ -92,20 +92,54 @@ function normalizeScopes(v: unknown): string[] | undefined {
   return v.map(toName).filter((s) => s !== "");
 }
 
+function normalizeRequesterDetails(
+  rd: ConnectionRequest["requesterDetails"],
+): ConnectionRequest["requesterDetails"] {
+  return rd
+    ? {
+        ...rd,
+        requester: toName(rd.requester),
+        requesterEmail: toEmail(rd.requester) ?? rd.requesterEmail,
+        scopes: normalizeScopes(rd.scopes) ?? rd.scopes,
+      }
+    : rd;
+}
+
 function normalizeConnection(c: ConnectionRequest): ConnectionRequest {
-  const rd = c.requesterDetails;
+  const proposal = c.proposedConfiguration;
   return {
     ...c,
     scopes: normalizeScopes(c.scopes) ?? c.scopes,
-    requesterDetails: rd
+    provisionerStatus: c.provisionerStatus?.status
+      ? c.provisionerStatus
+      : undefined,
+    lifecycleIntent: c.lifecycleIntent?.action ? c.lifecycleIntent : undefined,
+    requesterDetails: normalizeRequesterDetails(c.requesterDetails),
+    proposedConfiguration: proposal && Object.keys(proposal).length > 0
       ? {
-          ...rd,
-          requester: toName(rd.requester),
-          requesterEmail: toEmail(rd.requester) ?? rd.requesterEmail,
-          scopes: normalizeScopes(rd.scopes) ?? rd.scopes,
+          ...proposal,
+          requesterDetails: normalizeRequesterDetails(proposal.requesterDetails),
         }
-      : rd,
+      : undefined,
   };
+}
+
+export async function listSubmissionActivity(
+  accessToken: string,
+): Promise<ActivityRecord[]> {
+  const res = await fetch(`${SDX_API_ROOT}/activity?filter=me&first=100&skip=0`, {
+    headers: authHeaders(accessToken),
+    cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!res.ok) throw new SdxApiError(res.status, await res.text());
+  const data: unknown = await res.json();
+  if (!Array.isArray(data)) throw new Error("Unexpected activity response");
+  return data.filter((record) =>
+    record?.message === "Integration access request for {client} {action}" &&
+    typeof record.params?.submissionId === "string" &&
+    record.params.submissionId.trim()
+  );
 }
 
 // Org-scoped activity feed — includes both public and private activity for the
@@ -130,9 +164,12 @@ export async function listOrgActivity(
 export async function deleteConnection(
   org: string,
   id: string,
-  opts: SdxCallOpts = {},
+  opts: SdxCallOpts & { action?: "revoke" } = {},
 ): Promise<void> {
-  const url = `${SDX_API_ROOT}/organizations/${encodeURIComponent(org)}/connections/${encodeURIComponent(id)}`;
+  const query = opts.action ? `?action=${opts.action}` : "";
+  const url = `${SDX_API_ROOT}/organizations/${
+    encodeURIComponent(org)
+  }/connections/${encodeURIComponent(id)}${query}`;
   const res = await fetch(url, {
     method: "DELETE",
     headers: authHeaders(opts.accessToken),
@@ -148,13 +185,33 @@ export async function deleteConnection(
  */
 export async function setConnectionApproval(
   org: string,
-  input: { clientId: string; serviceId: string; isApproved: boolean },
+  input: { clientId: string; serviceId: string; isApproved: boolean; isActive?: boolean },
   opts: SdxCallOpts = {},
 ): Promise<unknown> {
   const url =
     `${SDX_API_ROOT}/organizations/${encodeURIComponent(org)}/connections/approval`;
   const res = await fetch(url, {
     method: "PUT",
+    headers: authHeaders(opts.accessToken),
+    body: JSON.stringify(input),
+    signal: opts.signal,
+  });
+  if (!res.ok) throw new SdxApiError(res.status, await res.text());
+  return await res.json();
+}
+
+export async function runConnectionLifecycle(
+  org: string,
+  id: string,
+  input: {
+    action: "activate" | "deactivate" | "retry";
+    confirmAbandonRevoke?: boolean;
+  },
+  opts: SdxCallOpts = {},
+): Promise<unknown> {
+  const url = `${SDX_API_ROOT}/organizations/${encodeURIComponent(org)}/connections/${encodeURIComponent(id)}/lifecycle`;
+  const res = await fetch(url, {
+    method: "POST",
     headers: authHeaders(opts.accessToken),
     body: JSON.stringify(input),
     signal: opts.signal,

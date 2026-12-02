@@ -6,6 +6,7 @@ export interface SubsystemAccess {
 export interface Subsystem {
   name: string;
   clientId: string;
+  integrationClientIds?: string[];
   organization: { name: string; title: string; description?: string };
   member: { memberClass: string; memberId: string };
   description?: string;
@@ -86,19 +87,32 @@ export interface EnvironmentConfig {
   id: string;
   /** Human-readable label shown in the environment filter (e.g. "Dev"). */
   label: string;
+  /** Directory of privacy zones for this environment. */
+  privacy_zones_url?: string;
   /**
    * Base URL of the keyset registry for this environment, e.g.
    * `https://…/keysets`. The org and subsystem JWKS used to verify entity
    * signatures are fetched from `<org_keysets_url>/<keysetId>/.well-known/jwks.json`.
    */
   org_keysets_url?: string;
+  /** Trusted root CA PEM used when installing organization signing certificates. */
+  signing_root_ca_pem?: string;
+  /** PEM bundle containing the timestamp signing certificate and its CA chain. */
+  timestamp_authority_pem?: string;
   /** JWKS source URLs published for this environment on the trust registry. */
   jwks_urls?: string[];
+}
+
+export interface ConnectionRequestConfig {
+  /** Common SSO Requests entry point for integration-backed R1 requests. */
+  r1RequestUrl?: string;
 }
 
 export interface SiteConfig {
   site: { title: string; description: string; subtitle: string };
   support_url: string;
+  /** Connection request entry points available in this deployment. */
+  connections?: ConnectionRequestConfig;
   /** Overrides the default "Secure Data Exchange" header banner title for
    * this deployment (e.g. "SDX Playground" for dev/test/local). */
   bannerTitle?: string;
@@ -214,6 +228,7 @@ export interface ConnectionRequesterDetails {
   service: {
     clientId: string;
     privacyZone: string;
+    version?: string;
   };
   submissionId: string;
 }
@@ -230,10 +245,36 @@ export interface ConnectionServiceResources {
 }
 
 export interface ConnectionProvisionerStatus {
-  status: string;
+  status:
+    | "pending"
+    | "provisioned"
+    | "deprovisioning"
+    | "deprovisioned"
+    | "failed";
+  operation?: "provision" | "deprovision";
   message: string;
   endpoint?: string;
   spec?: string;
+}
+
+export interface ConnectionProposedConfiguration {
+  policyVersion?: string;
+  environment?: string;
+  requesterDetails?: ConnectionRequesterDetails;
+  clientResources?: ConnectionClientResources;
+  serviceResources?: ConnectionServiceResources;
+}
+
+export interface ConnectionLifecycleIntent {
+  action: "activate" | "deactivate" | "retry" | "revoke";
+  operationId: string;
+  phase: "provision" | "deprovision" | "delete";
+}
+
+export interface ConnectionLifecycleActionAvailability {
+  allowed: boolean;
+  requiresConfirmation?: boolean;
+  message?: string;
 }
 
 export interface ConnectionRequest {
@@ -249,6 +290,12 @@ export interface ConnectionRequest {
   requesterDetails?: ConnectionRequesterDetails;
   clientResources?: ConnectionClientResources;
   serviceResources?: ConnectionServiceResources;
+  proposedConfiguration?: ConnectionProposedConfiguration;
+  lifecycleIntent?: ConnectionLifecycleIntent;
+  lifecycleActions?: Record<
+    "activate" | "deactivate" | "retry" | "revoke",
+    ConnectionLifecycleActionAvailability
+  >;
   provisionerStatus?: ConnectionProvisionerStatus;
 }
 
