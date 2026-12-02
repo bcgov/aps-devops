@@ -1,5 +1,4 @@
-import { parse } from "@std/yaml";
-import type { SiteConfig } from "../types.ts";
+import { config } from "./config.ts";
 
 // Environment ids are configured in config.yaml, so treat them as opaque
 // strings rather than a fixed union.
@@ -7,10 +6,7 @@ export type EnvId = string;
 
 // The environment list, the default environment, and the per-environment JWKS
 // source lists are all driven by config.yaml so a deployment can reconfigure
-// them without code changes. Read once at module load.
-const config = parse(
-  await Deno.readTextFile(new URL("../config.yaml", import.meta.url)),
-) as SiteConfig;
+// them without code changes.
 
 export const ENVIRONMENTS: { id: EnvId; label: string }[] = (
   config.environments ?? []

@@ -141,7 +141,6 @@ jobs:
             fi
             PATHS=()
             while IFS= read -r P; do PATHS+=("$P"); done < <(jq -r '.paths[]' <<< "$COMPONENT")
-            while IFS= read -r P; do PATHS+=("$P"); done < <(jq -r '.shared_paths[]' .github/release/components.json)
             printf 'Source: %s\nPromotion: %s\n\n' "$SOURCE_SHA" "$PR_URL" > notes.md
             git log --format='- %s (%h)' "${PREVIOUS:+$PREVIOUS..}$SOURCE_SHA" -- "${PATHS[@]}" >> notes.md
             ASSETS=()

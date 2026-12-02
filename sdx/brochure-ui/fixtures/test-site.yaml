@@ -1,0 +1,10 @@
+site:
+  title: SDX Test Catalogue
+  description: Fixture for SDX UI tests
+  subtitle: Test
+support_url: https://support.example/
+defaultEnvironment: apsdev
+environments:
+  - id: apsdev
+    label: Test
+    org_keysets_url: https://registry.example/keysets

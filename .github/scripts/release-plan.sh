@@ -5,6 +5,7 @@ jq -e '.pull_request | .base.ref == "main" and .head.ref == "dev" and
   .head.repo.full_name == .base.repo.full_name' "$GITHUB_EVENT_PATH" >/dev/null
 bump=$(jq -er '[.pull_request.labels[].name | select(startswith("release="))] |
   if length == 1 then .[0] | capture("^release=(?<bump>major|minor|patch)$").bump else error("Choose one release=major/minor/patch label") end' "$GITHUB_EVENT_PATH")
+force_bump=$(jq 'any(.pull_request.labels[]; .name == "force-release-bump")' "$GITHUB_EVENT_PATH")
 sha=$(git rev-parse HEAD)
 if jq -e '.pull_request.merged == true' "$GITHUB_EVENT_PATH" >/dev/null; then
   test "$sha" = "$(jq -r '.pull_request.merge_commit_sha' "$GITHUB_EVENT_PATH")"
@@ -19,18 +20,16 @@ else
 fi
 selected=$(mktemp)
 trap 'rm -f "$selected"' EXIT
-shared=()
-while IFS= read -r path; do shared+=("$path"); done < <(jq -r '.shared_paths[]' .github/release/components.json)
 # Resolve the edge dependency before iterating; manifest order is irrelevant.
 edge_paths=()
 while IFS= read -r path; do edge_paths+=("$path"); done < <(jq -r '.components[] | select(.name=="sdx-access-point") | .paths[]' .github/release/components.json)
 edge_changed=false
-if [[ ${#edge_paths[@]} -gt 0 ]] && ! git diff --quiet "$base" "$sha" -- "${edge_paths[@]}" "${shared[@]}"; then edge_changed=true; fi
+if [[ ${#edge_paths[@]} -gt 0 ]] && ! git diff --quiet "$base" "$sha" -- "${edge_paths[@]}"; then edge_changed=true; fi
 while IFS= read -r component; do
   name=$(jq -r .name <<< "$component")
   paths=()
   while IFS= read -r path; do paths+=("$path"); done < <(jq -r '.paths[]' <<< "$component")
-  if git diff --quiet "$base" "$sha" -- "${paths[@]}" "${shared[@]}"; then
+  if [[ "$force_bump" != true ]] && git diff --quiet "$base" "$sha" -- "${paths[@]}"; then
     if [[ "$name" != sdx-edge || "$edge_changed" != true ]]; then continue; fi
   fi
   previous=$(git tag --list "$name/v*" --sort=-version:refname | grep -E '/v[0-9]+\.[0-9]+\.[0-9]+$' | sed -n '1p' || true)
