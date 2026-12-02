@@ -730,7 +730,7 @@ const UP_COUNTER_SIGN: UpgradeSpec = {
   key: "counterSign",
   label: "Counter-sign",
   description:
-    "Apply a second signature. Requires a valid organization signing certificate for the selected runtime group; omitted by default in R1.",
+    "Apply a second signature. Requires a registered organization public key for the selected runtime group's environment that matches the gateway signing key; omitted by default in R1.",
   fields: [
     {
       key: "signatureAlgorithm",
