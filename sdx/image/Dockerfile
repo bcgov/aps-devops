@@ -1,4 +1,4 @@
-ARG KONG_VERSION="3.9.1"
+ARG KONG_VERSION="3.9.5"
 FROM docker.io/kong:${KONG_VERSION}
 
 USER root
@@ -163,10 +163,10 @@ ENV KONG_NGINX_PROXY_PROXY_SSL_VERIFY_DEPTH="2"
 # Network Listeners
 # ============================================
 # Proxy listens on HTTP (8000) and HTTPS (8443) for both IPv4 and IPv6
-ENV KONG_PROXY_LISTEN="0.0.0.0:8000, [::]:8000, 0.0.0.0:8443 http2 ssl, [::]:8443 http2 ssl"
+ENV KONG_PROXY_LISTEN="0.0.0.0:8000, [::]:8000, 0.0.0.0:8443 ssl, [::]:8443 ssl"
 
 # Admin API only accessible locally for security
-ENV KONG_ADMIN_LISTEN="127.0.0.1:8444 http2 ssl, [::1]:8444 http2 ssl"
+ENV KONG_ADMIN_LISTEN="127.0.0.1:8444 ssl, [::1]:8444 ssl"
 
 # Status endpoint for health checks on port 8100
 ENV KONG_STATUS_LISTEN="0.0.0.0:8100, [::]:8100"
