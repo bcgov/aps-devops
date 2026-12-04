@@ -8,13 +8,14 @@ cd "$fixture"
 git init -q -b main
 git config user.email release-test@example.invalid
 git config user.name 'Release test'
-mkdir -p .github/release source other chart
+mkdir -p .github/release .github/workflows source other chart sdx/p2p-emu
 cat > .github/release/components.json <<'JSON'
 {"components":[
  {"name":"sdx-access-point","kind":"image","paths":["source/"],"context":".","baseline":"0.0.0"},
  {"name":"other","kind":"image","paths":["other/"],"context":"other","baseline":"1.9.0"},
+ {"name":"p2p-emu","kind":"image","paths":["sdx/p2p-emu/"],"context":"sdx/p2p-emu","baseline":"0.0.0"},
  {"name":"sdx-edge","kind":"chart","paths":["chart/"],"context":"chart","baseline":"0.3.11"}
-],"shared_paths":[".github/workflows/"]}
+]}
 JSON
 printf 'version: 0.3.11\nappVersion: "v0.10.0"\n' > chart/Chart.yaml
 echo base > source/file
@@ -113,4 +114,33 @@ jq '.components[] |= (if .name=="sdx-access-point" then .paths=["unchanged/"] el
 mv next-components.json .github/release/components.json
 bash "$helper"
 jq -e 'length==1 and .[0].name=="sdx-edge"' release-plan.json >/dev/null
+# Workflow-only changes select nothing unless the promotion forces a bump.
+git checkout -- chart/Chart.yaml .github/release/components.json
+git checkout -qb workflow-test main
+base=$(git rev-parse HEAD)
+echo change > .github/workflows/build.yaml
+git add .github/workflows/build.yaml
+git commit -qm 'Change workflow'
+head=$(git rev-parse HEAD)
+event '[{"name":"release=patch"}]'
+bash "$helper"
+jq -e 'length==0' release-plan.json >/dev/null
+
+event '[{"name":"release=patch"},{"name":"force-release-bump"}]'
+printf 'version: 0.3.13\nappVersion: "v0.10.2"\n' > chart/Chart.yaml
+bash "$helper"
+jq -e '(map(.tag)|sort)==["other/v99.0.1","p2p-emu/v0.0.1","sdx-access-point/v0.10.2","sdx-edge/v0.3.13"]' release-plan.json >/dev/null
+
+# Emulator changes enter the standard image matrix with their own version.
+git checkout -- chart/Chart.yaml
+echo change > sdx/p2p-emu/file
+git add sdx/p2p-emu/file
+git commit -qm 'Change emulator'
+head=$(git rev-parse HEAD)
+event '[{"name":"release=patch"}]'
+: > "$GITHUB_OUTPUT"
+bash "$helper"
+jq -e 'length==1 and .[0].tag=="p2p-emu/v0.0.1"' release-plan.json >/dev/null
+sed -n 's/^images=//p' "$GITHUB_OUTPUT" |
+  jq -e '.include | length==1 and .[0].file=="sdx/p2p-emu/Dockerfile"' >/dev/null
 echo 'Release selection, chart metadata, dependency, version, label and retry checks passed.'

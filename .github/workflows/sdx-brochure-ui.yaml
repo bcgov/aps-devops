@@ -15,8 +15,27 @@ on:
       - '.github/workflows/sdx-brochure-ui.yaml'
       - '.github/workflows/.build.yml'
 
+permissions:
+  contents: read
+
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.8.0
+      - name: Check and test
+        working-directory: sdx/brochure-ui
+        run: |
+          deno check --frozen main.ts
+          deno task test
+
   build-brochure-ui:
+    needs: check
     uses: ./.github/workflows/.build.yml
     permissions:
       contents: read

@@ -6,7 +6,18 @@ import {
   ScopeChips,
 } from "../components/ConnectionDetails.tsx";
 import { ConnectionCard, ConnectionsPage } from "./ConnectionsPage.tsx";
-import type { ConnectionRequest } from "../types.ts";
+import type { ConnectionRequest, ConnectionRequesterDetails } from "../types.ts";
+
+function requesterDetails(scopes: string[]): ConnectionRequesterDetails {
+  return {
+    scopes,
+    client: { integrationId: "", clientId: "MIN.CLIENT.APP", privacyZone: "urn:client-zone" },
+    service: { clientId: "MIN.PROVIDER.APP", privacyZone: "urn:service-zone" },
+    requester: "",
+    submissionId: "",
+  };
+}
+
 Deno.test("status details copy endpoint and spec, excluding status and message", () => {
   const html = renderToStaticMarkup(
     <ProvisionerStatusDetails
@@ -108,9 +119,9 @@ Deno.test("proposal review distinguishes approved and proposed configuration", (
         serviceId: "API.v1",
         isApproved: true,
         isActive: true,
-        requesterDetails: { scopes: ["api:read"] },
+        requesterDetails: requesterDetails(["api:read"]),
         proposedConfiguration: {
-          requesterDetails: { scopes: ["api:read", "api:write"] },
+          requesterDetails: requesterDetails(["api:read", "api:write"]),
         },
         lifecycleActions: actions(["deactivate", "revoke"]),
       }}
@@ -188,7 +199,7 @@ Deno.test("readiness requires approval, activation, and provisioning", () => {
 
   const ready = render({
     provisionerStatus: { status: "provisioned", message: "" },
-    proposedConfiguration: { requesterDetails: { scopes: ["api:read"] } },
+    proposedConfiguration: { requesterDetails: requesterDetails(["api:read"]) },
   });
   if (!ready.includes("Ready</span>") ||
     !ready.includes("Current access is still available while these changes await approval")) {
@@ -225,14 +236,8 @@ Deno.test("ISA shows approved scopes and offers a traffic chart", () => {
         clientId: "MIN.CLIENT.APP",
         serviceId: "API.v1",
         isApproved: true,
-        requesterDetails: {
-          scopes: ["api:read"],
-          client: { integrationId: "", clientId: "MIN.CLIENT.APP", privacyZone: "urn:client-zone" },
-          service: { clientId: "MIN.PROVIDER.APP", privacyZone: "urn:service-zone" },
-          requester: "",
-          submissionId: "",
-        },
-        proposedConfiguration: { requesterDetails: { scopes: ["api:write"] } },
+        requesterDetails: requesterDetails(["api:read"]),
+        proposedConfiguration: { requesterDetails: requesterDetails(["api:write"]) },
       }}
       catalog={{
         client: {
