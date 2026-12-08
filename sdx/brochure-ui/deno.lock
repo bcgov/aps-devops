@@ -8,9 +8,11 @@
     "jsr:@std/path@^1.0.6": "1.1.4",
     "jsr:@std/yaml@*": "1.1.0",
     "npm:@bcgov/bc-sans@2.1.2": "2.1.2",
-    "npm:@bcgov/design-system-react-components@0.8.1": "0.8.1_@bcgov+bc-sans@2.1.2_react@18.3.1_react-dom@18.3.1__react@18.3.1",
+    "npm:@bcgov/design-system-react-components@0.8.1": "0.8.1_@bcgov+bc-sans@2.1.2_react@18.3.1_react-dom@18.3.1",
     "npm:@types/node@*": "22.5.4",
     "npm:@types/pg@8.15.6": "8.15.6",
+    "npm:@types/react-dom@18.3.7": "18.3.7_@types+react@18.3.31",
+    "npm:@types/react@18.3.31": "18.3.31",
     "npm:esbuild@0.24.2": "0.24.2",
     "npm:marked@12": "12.0.2",
     "npm:oauth4webapi@^2.17.0": "2.17.0",
@@ -51,7 +53,7 @@
     "@bcgov/bc-sans@2.1.2": {
       "integrity": "sha512-46vG8NhvT/K/fBnmEPmdvjHYdT99I2DS4NwXP6kFBweSGEI5woym/BnQ+p2MIC/LCVQu7ngM2B3AETUXZ8ggsQ=="
     },
-    "@bcgov/design-system-react-components@0.8.1_@bcgov+bc-sans@2.1.2_react@18.3.1_react-dom@18.3.1__react@18.3.1": {
+    "@bcgov/design-system-react-components@0.8.1_@bcgov+bc-sans@2.1.2_react@18.3.1_react-dom@18.3.1": {
       "integrity": "sha512-1zd9aJYg6CLFM3crhcl2rjkwR52fzHEGgjzNfx+j1P84s56A3BrTwbID5+WJamClixtzqpLnhJG8TwAEUyK+LA==",
       "dependencies": [
         "@bcgov/bc-sans",
@@ -255,7 +257,7 @@
         "@swc/helpers"
       ]
     },
-    "@react-aria/datepicker@3.17.1_react@18.3.1_react-dom@18.3.1__react@18.3.1": {
+    "@react-aria/datepicker@3.17.1_react@18.3.1_react-dom@18.3.1": {
       "integrity": "sha512-+uK1jki+iRMsbaqFBfCnBNFPQHJZLgKl7tniK7CjC2pJeWWS+ZMBo4J/yKZihq+IkKv5UKV2R5gotk6iJuBusw==",
       "dependencies": [
         "@swc/helpers",
@@ -265,7 +267,7 @@
         "react-stately"
       ]
     },
-    "@react-aria/i18n@3.13.1_react@18.3.1_react-dom@18.3.1__react@18.3.1": {
+    "@react-aria/i18n@3.13.1_react@18.3.1_react-dom@18.3.1": {
       "integrity": "sha512-z56ZYcbfpNmMyiGLhyEjytpmEfoTlBaksk84q4kds3HvNkf7QWKj+DJVfVDrJX+c1LyuBsszLSX7yxJRiHsYKQ==",
       "dependencies": [
         "@internationalized/date",
@@ -308,6 +310,22 @@
         "pg-types"
       ]
     },
+    "@types/prop-types@15.7.15": {
+      "integrity": "sha512-F6bEyamV9jKGAFBEmlQnesRPGOQqS2+Uwi0Em15xenOxHaf2hv6L8YCVn3rPdPJOiJfPiCnLIRyvwVaqMY3MIw=="
+    },
+    "@types/react-dom@18.3.7_@types+react@18.3.31": {
+      "integrity": "sha512-MEe3UeoENYVFXzoXEWsvcpg6ZvlrFNlOQ7EOsvhI3CfAXwzPfO8Qwuxd40nepsYKqyyVQnTdEfv68q91yLcKrQ==",
+      "dependencies": [
+        "@types/react"
+      ]
+    },
+    "@types/react@18.3.31": {
+      "integrity": "sha512-vfEqpXTvwT91yhmwdfouStN2hSKwTvyRs8qpLfADyrq/kxDw0hZM7Wk9Ug1FELj8hIby+S/+kQCSRFF32nv2Qw==",
+      "dependencies": [
+        "@types/prop-types",
+        "csstype"
+      ]
+    },
     "aria-hidden@1.2.6": {
       "integrity": "sha512-ik3ZgC9dY/lYVVM++OISsaYDeg1tb0VtP5uL3ouh1koGOaUMDPpbFIei4JkFimWUFPn90sbMNMXQAIVOlnYKJA==",
       "dependencies": [
@@ -325,6 +343,9 @@
     },
     "core-util-is@1.0.3": {
       "integrity": "sha512-ZQBvi1DcpJ4GDqanjucZ2Hj3wEO5pZDS89BWbkcrvdxksJorwUDDZamX9ldFkp9aw2lmBDLgkObEA4DWNJ9FYQ=="
+    },
+    "csstype@3.2.4": {
+      "integrity": "sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ=="
     },
     "decimal.js@10.6.0": {
       "integrity": "sha512-YpgQiITW3JXGntzdUmyUR1V812Hn8T1YVXhCu+wO3OpS4eU9l4YdD3qjyiKdV6mvV29zapkMeD390UVEf2lkUg=="
@@ -487,7 +508,7 @@
     "process-nextick-args@2.0.1": {
       "integrity": "sha512-3ouUOpQhtgrbOa17J7+uxOTpITYWaGP7/AhoR3+A+/1e9skrzelGi/dXzEYyvbxubEF6Wn2ypscTKiKJFFn1ag=="
     },
-    "react-aria-components@1.17.0_react@18.3.1_react-dom@18.3.1__react@18.3.1": {
+    "react-aria-components@1.17.0_react@18.3.1_react-dom@18.3.1": {
       "integrity": "sha512-0EyisMgvsFJ2aML3crDYv2tW5vT2Ryf8PGzY/g63JjDdCbLshlwazhS8JNtPF1vkTkungJJ6sVJbKyX+YKSoFA==",
       "dependencies": [
         "@internationalized/date",
@@ -500,7 +521,7 @@
         "react-stately"
       ]
     },
-    "react-aria@3.48.0_react@18.3.1_react-dom@18.3.1__react@18.3.1": {
+    "react-aria@3.48.0_react@18.3.1_react-dom@18.3.1": {
       "integrity": "sha512-jQjd4rBEIMqecBaAKYJbVGK6EqIHLa5znVQ7jwFyK5vCyljoj6KhgtiahmcIPsG5vG5vEDLw+ba+bEWn6A2P4w==",
       "dependencies": [
         "@internationalized/date",
@@ -610,6 +631,8 @@
       "jsr:@std/yaml@*",
       "npm:@bcgov/bc-sans@2.1.2",
       "npm:@bcgov/design-system-react-components@0.8.1",
+      "npm:@types/react-dom@18.3.7",
+      "npm:@types/react@18.3.31",
       "npm:esbuild@0.24.2",
       "npm:marked@12",
       "npm:oauth4webapi@^2.17.0",

@@ -35,9 +35,10 @@ export async function handleConnections(
   }
   const flashKind = url.searchParams.get("flash");
   const flashMsg = url.searchParams.get("msg");
-  const flash = flashKind === "success" || flashKind === "error"
-    ? { kind: flashKind, message: flashMsg ?? "" }
-    : null;
+  const flash: { kind: "error" | "success"; message: string } | null =
+    flashKind === "success" || flashKind === "error"
+      ? { kind: flashKind, message: flashMsg ?? "" }
+      : null;
 
   const [organizations, subsystems, services] = await Promise.all([
     loadConnectionOrganizations(orgName),
