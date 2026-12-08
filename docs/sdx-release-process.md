@@ -6,7 +6,7 @@ The workflows build artifacts and create releases. Deployments remain separate.
 
 `.github/release/components.json` lists each component's paths, Docker context and starting version. Components use independent `<component>/vX.Y.Z` Git tags. Images use `ghcr.io/bcgov/aps-devops/<component>:vX.Y.Z`; Helm uses OCI chart versions without `v`.
 
-The only release helper is `.github/scripts/release-plan.sh`. It validates one `release=major`, `release=minor` or `release=patch` label, selects changed components using `git diff`, and increments their own latest stable tags with the standard `semver` CLI. Shared workflow changes select all components. An edge-image change also selects the chart. Dependency selection is independent of component order in the manifest.
+The only release helper is `.github/scripts/release-plan.sh`. It validates one `release=major`, `release=minor` or `release=patch` label, selects changed components using `git diff`, and increments their own latest stable tags with the standard `semver` CLI. Add the `force-release-bump` label to a promotion PR to select every component, even if its paths are unchanged. The `release=major`, `release=minor` or `release=patch` label still determines the increment, and chart metadata must match the plan. An edge-image change also selects the chart. Dependency selection is independent of component order in the manifest.
 
 Initial baselines are defined in the component manifest. Historical repository-wide tags are preserved.
 
@@ -14,7 +14,7 @@ Initial baselines are defined in the component manifest. Historical repository-w
 
 - Feature/dev pushes build through `.build.yml`; PR builds do not publish.
 - Same-repository feature PRs into dev request `gh pr merge --auto --squash`; GitHub applies required checks/reviews. Drafts and forks are excluded. If `AUTOMERGE_TOKEN` is not configured, the request is skipped.
-- Dev -> main uses a reviewed PR and a merge commit. `Release policy / plan` validates labels and previews component versions. A single increment applies independently to all changed components.
+- Dev -> main uses a reviewed PR and a merge commit. `Release policy / plan` validates labels and previews component versions. A single increment applies independently to all selected components.
 - After merge, the workflow reserves component Git tags at that exact commit, builds/publishes images and charts, then uses `gh release create` with path-filtered `git log` notes. GitHub supplies source archives. Releases are not marked repository-wide latest.
 
 Development images use `sha-<source-commit>` tags. Edge images append `-plugins-<plugins-commit>`, so changing the plugin dependency produces a different image even at the same source commit. Mutable branch aliases remain available for development. Existing image tags must match the source/plugin commits before they can be reused; stable tags are not overwritten.

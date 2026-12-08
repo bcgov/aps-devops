@@ -5,6 +5,7 @@ jq -e '.pull_request | .base.ref == "main" and .head.ref == "dev" and
   .head.repo.full_name == .base.repo.full_name' "$GITHUB_EVENT_PATH" >/dev/null
 bump=$(jq -er '[.pull_request.labels[].name | select(startswith("release="))] |
   if length == 1 then .[0] | capture("^release=(?<bump>major|minor|patch)$").bump else error("Choose one release=major/minor/patch label") end' "$GITHUB_EVENT_PATH")
+force_bump=$(jq 'any(.pull_request.labels[]; .name == "force-release-bump")' "$GITHUB_EVENT_PATH")
 sha=$(git rev-parse HEAD)
 if jq -e '.pull_request.merged == true' "$GITHUB_EVENT_PATH" >/dev/null; then
   test "$sha" = "$(jq -r '.pull_request.merge_commit_sha' "$GITHUB_EVENT_PATH")"
@@ -19,20 +20,18 @@ else
 fi
 selected=$(mktemp)
 trap 'rm -f "$selected"' EXIT
-shared=()
-while IFS= read -r path; do shared+=("$path"); done < <(jq -r '.shared_paths[]' .github/release/components.json)
 # Either chart or the access-point image can trigger publication of the pair.
 sdx_paths=()
 while IFS= read -r path; do sdx_paths+=("$path"); done < <(
   jq -r '.components[] | select(.name=="sdx-access-point" or .name=="sdx-edge" or .version_from=="sdx-edge") | .paths[]' .github/release/components.json
 )
 sdx_changed=false
-if ! git diff --quiet "$base" "$sha" -- "${sdx_paths[@]}" "${shared[@]}"; then sdx_changed=true; fi
+if ! git diff --quiet "$base" "$sha" -- "${sdx_paths[@]}"; then sdx_changed=true; fi
 while IFS= read -r component; do
   name=$(jq -r .name <<< "$component")
   paths=()
   while IFS= read -r path; do paths+=("$path"); done < <(jq -r '.paths[]' <<< "$component")
-  if git diff --quiet "$base" "$sha" -- "${paths[@]}" "${shared[@]}"; then
+  if [[ "$force_bump" != true ]] && git diff --quiet "$base" "$sha" -- "${paths[@]}"; then
     if [[ "$name" != sdx-edge || "$sdx_changed" != true ]]; then continue; fi
   fi
   previous=$(git tag --list "$name/v*" --sort=-version:refname | grep -E '/v[0-9]+\.[0-9]+\.[0-9]+$' | sed -n '1p' || true)
