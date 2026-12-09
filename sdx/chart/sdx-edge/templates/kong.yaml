@@ -83,10 +83,6 @@ spec:
           value: "{{- if .Values.mtls_required }}3{{- else }}1{{- end }}"
         - name: KONG_PROXY_ACCESS_LOG
           value: "off"
-        - name: KONG_PROXY_LISTEN
-          value: {{ .Values.kong.proxyListen | default "0.0.0.0:8000, [::]:8000, 0.0.0.0:8443 ssl, [::]:8443 ssl, 0.0.0.0:3443 ssl" | quote }}
-        - name: KONG_ADMIN_LISTEN
-          value: {{ .Values.kong.adminListen | default "127.0.0.1:8444 ssl, [::1]:8444 ssl" | quote }}
         - name: KONG_LUA_SSL_TRUSTED_CERTIFICATE
           value: '/etc/ssl/certs/ca-certificates.crt,/etc/secrets/sdx-public-ca/ca.crt,/etc/secrets/sdx-edge-ca/ca.crt'
 

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Render current templates with 0.3.5-shaped values (no renewal/rotation maps,
-# no bootstrap.stageSecret / bootstrap.deferRestart, and no kong listen
-# strings). That matches Helm 3 --reuse-values on a release upgraded from
-# chart 0.3.5, where new chart defaults are not merged in.
+# Render current templates with 0.3.5-shaped values (no renewal/rotation maps
+# and no bootstrap.stageSecret / bootstrap.deferRestart). That matches Helm 3
+# --reuse-values on a release upgraded from chart 0.3.5, where new chart
+# defaults are not merged in. Listen strings stay in the image, so this render
+# must not set KONG_PROXY_LISTEN or KONG_ADMIN_LISTEN.
 set -euo pipefail
 
 CHART_DIR=$(cd "$(dirname "$0")/.." && pwd)
@@ -31,13 +32,12 @@ for line in path.read_text().splitlines(True):
     indent = len(line) - len(stripped)
     if indent == 2 and (
         stripped.startswith("stageSecret:") or stripped.startswith("deferRestart:")
-        or stripped.startswith("proxyListen:") or stripped.startswith("adminListen:")
     ):
         continue
     out.append(line)
 path.write_text("".join(out))
 text = path.read_text()
-for key in ("renewal:", "rotation:", "stageSecret:", "deferRestart:", "proxyListen:", "adminListen:"):
+for key in ("renewal:", "rotation:", "stageSecret:", "deferRestart:"):
     if key in text:
         raise SystemExit(f"failed to omit {key} from old-values fixture")
 PY
@@ -47,21 +47,12 @@ python3 - "$TMP/render.yaml" <<'PY'
 import sys
 from pathlib import Path
 
-text = Path(sys.argv[1]).read_text().splitlines()
-wanted = {"KONG_PROXY_LISTEN", "KONG_ADMIN_LISTEN"}
-found = {}
-for i, line in enumerate(text):
-    name = line.strip().removeprefix("- name: ").strip()
-    if name in wanted and i + 1 < len(text):
-        found[name] = text[i + 1].strip().removeprefix("value:").strip()
-missing = wanted - found.keys()
-if missing:
-    raise SystemExit(f"rendered manifest is missing {', '.join(sorted(missing))}")
-for name, value in found.items():
-    if "http2" in value:
-        raise SystemExit(f"{name} still contains http2: {value}")
-print("listen fallback has no http2:")
-for name in sorted(found):
-    print(f"  {name}={found[name]}")
+text = Path(sys.argv[1]).read_text()
+for name in ("KONG_PROXY_LISTEN", "KONG_ADMIN_LISTEN"):
+    if name in text:
+        raise SystemExit(f"rendered manifest sets {name}; leave that to the image")
+if "http2" in text:
+    raise SystemExit("rendered manifest contains http2")
+print("rendered manifest leaves listen config to the image")
 PY
-echo "ok: templates render with 0.3.5-shaped values (renewal/rotation and listen keys omitted)"
+echo "ok: templates render with 0.3.5-shaped values (renewal/rotation omitted)"

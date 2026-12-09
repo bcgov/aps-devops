@@ -162,10 +162,11 @@ ENV KONG_NGINX_PROXY_PROXY_SSL_VERIFY_DEPTH="2"
 # ============================================
 # Network Listeners
 # ============================================
-# Proxy listens on HTTP (8000) and HTTPS (8443) for both IPv4 and IPv6
-ENV KONG_PROXY_LISTEN="0.0.0.0:8000, [::]:8000, 0.0.0.0:8443 ssl, [::]:8443 ssl"
+# Proxy listens on HTTP (8000), HTTPS (8443), and the passthrough port (3443).
+# No http2, so a deploy that does not set KONG_PROXY_LISTEN keeps this config.
+ENV KONG_PROXY_LISTEN="0.0.0.0:8000, [::]:8000, 0.0.0.0:8443 ssl, [::]:8443 ssl, 0.0.0.0:3443 ssl"
 
-# Admin API only accessible locally for security
+# Admin API only accessible locally. No http2.
 ENV KONG_ADMIN_LISTEN="127.0.0.1:8444 ssl, [::1]:8444 ssl"
 
 # Status endpoint for health checks on port 8100
