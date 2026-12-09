@@ -3,9 +3,9 @@ name: jira-bug-report
 description: >-
   Prepare or improve evidence-backed Jira bug descriptions for APS and platform issues,
   including reproducible behavior, expected results, technical impact, acceptance criteria,
-  and an Impacts to Client assessment covering workarounds and the happy path. Use when
-  asked to draft, refine, create, or update a bug report; do not use for feature requests
-  or solution proposals.
+  and an Impacts to Client assessment covering impacted user roles, workarounds, safe DEV
+  reproduction, and the happy path. Use when asked to draft, refine, create, or update a
+  bug report; do not use for feature requests or solution proposals.
 ---
 
 # Jira bug report
@@ -35,6 +35,21 @@ Do not invent reproduction details, affected populations, frequency, severity, o
 Use `Unknown`, `Not yet verified`, or `No known workaround` when evidence is unavailable. Remove
 tokens, credentials, personal information, internal cookies, and unrelated log data.
 
+## Reproduce safely in development
+
+When a defect is detected outside DEV, attempt to reproduce it in a representative DEV
+environment when practical. This gives the implementer a safe feedback loop and helps distinguish
+an environment-specific failure from a general defect.
+
+- Do not delay reporting an urgent production defect while arranging DEV reproduction. Draft or
+  create the bug from the production evidence first, then add the DEV result.
+- Reuse the smallest production reproduction with sanitized inputs. Note relevant differences in
+  version, configuration, data, permissions, traffic, or dependent services.
+- Do not change shared configuration, create damaging conditions, expose production data, or run
+  destructive actions merely to reproduce the bug. Obtain any authorization the setup requires.
+- Record the outcome as `Reproduced`, `Not reproduced`, or `Not attempted`, with the environment,
+  exact result, and reason. A failure to reproduce in DEV does not invalidate production evidence.
+
 ## Describe the defect
 
 - Write a symptom-oriented title that distinguishes this bug from related issues. Do not put an
@@ -53,8 +68,10 @@ tokens, credentials, personal information, internal cookies, and unrelated log d
 Always include an `Impacts to Client` section. It is a prioritization aid, not a restatement of
 the technical impact. Address each point explicitly:
 
-1. **Affected clients:** identify the user, consumer, team, integration, or client type and the
-   action they are trying to complete.
+1. **Impacted users or roles:** identify the role and action affected, such as API provider, API
+   consumer, access manager, developer, or operator. Name specific clients or organizations only
+   when the evidence establishes them. For a non-human flow, identify the integration or client
+   type instead. Do not guess a client population.
 2. **Happy path:** say `Impacted`, `Degraded`, `Not impacted`, `Conditional`, or `Unknown`, then
    name the normal journey step that is blocked or explain why the normal journey is unaffected.
    If only an alternate or administrative flow fails, say so.
@@ -76,6 +93,7 @@ Before returning or writing the report, confirm that:
 
 - the reproduction leads to the stated observed result;
 - expected behavior has a clear basis;
+- DEV reproduction has an outcome or a reason it was not attempted;
 - happy-path impact and workaround status are explicit;
 - technical impact is not being presented as client impact;
 - acceptance criteria prove the client-visible defect is resolved; and

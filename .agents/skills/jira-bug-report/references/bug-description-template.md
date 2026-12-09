@@ -1,8 +1,9 @@
 # Bug description template
 
 Use the headings that are relevant to the defect. `Problem`, `Steps to reproduce`, `Observed
-result`, `Expected result`, `Impacts to Client`, and `Acceptance criteria` should normally be
-present. Omit unused optional sections rather than leaving empty placeholders.
+result`, `Expected result`, `Development reproduction`, `Impacts to Client`, and `Acceptance
+criteria` should normally be present. Omit unused optional sections rather than leaving empty
+placeholders.
 
 ```markdown
 <One sentence linking the observation to a test, release, incident, PR, or date.>
@@ -35,13 +36,22 @@ present. Omit unused optional sections rather than leaving empty placeholders.
 
 <What should happen, with a link or explanation establishing the expected contract.>
 
+### Development reproduction
+
+- **Status:** <Reproduced / Not reproduced / Not attempted>.
+- **Environment:** <DEV environment, release, version, or commit>.
+- **Result:** <Exact result from the safe DEV attempt, or why it was not attempted>.
+- **Relevant differences:** <Configuration, data, permissions, traffic, or dependencies that may
+  explain a different result; use None known or Unknown when appropriate>.
+
 ### Technical impact
 
 - <Affected service, contract, downstream component, operational behavior, or engineering risk.>
 
 ### Impacts to Client
 
-- **Affected clients:** <Who is affected and what they are trying to do.>
+- **Impacted users or roles:** <Role and affected action, such as API provider, consumer, access
+  manager, developer, or operator; use the integration/client type for a non-human flow>.
 - **Happy path:** <Impacted / Degraded / Not impacted / Conditional / Unknown> — <the exact
   normal journey step that is affected, or why it is not affected>.
 - **Workaround:** <Verified / Unverified / None known> — <steps and limitations, or what still
@@ -63,7 +73,7 @@ present. Omit unused optional sections rather than leaving empty placeholders.
 - <A request or user action following the supported contract succeeds.>
 - <The prior failure is covered by an automated regression test.>
 - <Unsupported input fails with the intended, actionable response when applicable.>
-- <The normal client journey no longer depends on the workaround.>
+- <The normal impacted-user journey no longer depends on the workaround.>
 ```
 
 For an API contract mismatch, show the failing and working media types, parameters, or payload
