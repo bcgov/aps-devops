@@ -169,7 +169,7 @@ ENV KONG_NGINX_PROXY_PROXY_SSL_VERIFY_DEPTH="2"
 # worker. Kong tracks them in https://github.com/Kong/kong/issues/15089 and
 # backports both fixes onto nginx 1.25.3 in 3.9.5:
 # https://github.com/Kong/kong/pull/15072
-# Put http2 back on both listeners only after this image includes that backport.
+# This image includes that backport. HTTP/2 stays off on both listeners for now.
 ENV KONG_PROXY_LISTEN="0.0.0.0:8000, [::]:8000, 0.0.0.0:8443 ssl, [::]:8443 ssl, 0.0.0.0:3443 ssl"
 
 # Admin API only accessible locally. No http2; see the note above.
