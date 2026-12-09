@@ -162,14 +162,10 @@ ENV KONG_NGINX_PROXY_PROXY_SSL_VERIFY_DEPTH="2"
 # ============================================
 # Network Listeners
 # ============================================
-# Proxy listens on HTTP (8000), HTTPS (8443), and the passthrough port (3443).
-# HTTP/2 is off here and on the admin listener below (APS-5125). nginx
-# CVE-2026-123007 (HTTP/2 flow-control window overflow) and CVE-2026-123633
-# (HTTP/2 use-after-free when worker_connections are exhausted) can crash a
-# worker. Kong tracks them in https://github.com/Kong/kong/issues/15089 and
-# backports both fixes onto nginx 1.25.3 in 3.9.5:
-# https://github.com/Kong/kong/pull/15072
-# This image includes that backport. HTTP/2 stays off on both listeners for now.
+# Proxy: HTTP 8000, HTTPS 8443, passthrough 3443. Admin API is local only.
+# HTTP/2 is off on both (APS-5125). Keep these in sync with the sdx-edge chart's
+# kong.proxyListen / kong.adminListen, which override them. To opt in, set
+# KONG_PROXY_LISTEN / KONG_ADMIN_LISTEN, or those chart values.
 ENV KONG_PROXY_LISTEN="0.0.0.0:8000, [::]:8000, 0.0.0.0:8443 ssl, [::]:8443 ssl, 0.0.0.0:3443 ssl"
 
 # Admin API only accessible locally. No http2; see the note above.
