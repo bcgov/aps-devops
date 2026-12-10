@@ -29,3 +29,7 @@ env:
 
   PUBLIC_BODIES_API:
     value: "https://public-bodies.dev.api.gov.bc.ca/v1"
+
+extraPorts:
+  - name: refresh
+    port: 8001

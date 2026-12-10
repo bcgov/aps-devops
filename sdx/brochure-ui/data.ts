@@ -12,7 +12,7 @@ import {
   ORG_KEYSETS_URL_BY_ENV,
 } from "./lib/environments.ts";
 import { keysForKeyset } from "./lib/keysets.ts";
-import { listenForCatalogChanges } from "./lib/catalog-listener.ts";
+import { connectCatalogRedis } from "./lib/catalog-redis.ts";
 import { loadJwks } from "./lib/jwks.ts";
 import {
   getPublicBody,
@@ -133,7 +133,8 @@ async function fetchCatalogList<T>(url: string): Promise<T[]> {
 
 const CATALOG_CACHE_TTL_MS = 60_000;
 const MAX_REFRESH_PERIOD_SECONDS = 2_147_483;
-let catalogListenerConnected = false;
+let catalogSubscriberConnected = false;
+let catalogRedis: ReturnType<typeof connectCatalogRedis> | undefined;
 let catalogRefreshPeriodMs = 0;
 let catalogRevision = 0;
 
@@ -142,10 +143,10 @@ function invalidateCatalog(): void {
 }
 
 function catalogCacheEnabled(): boolean {
-  return catalogListenerConnected || catalogRefreshPeriodMs > 0;
+  return catalogSubscriberConnected || catalogRefreshPeriodMs > 0;
 }
 
-function catalogLoader<T>(fetchData: () => Promise<T>) {
+function catalogLoader<T>(fetchData: () => Promise<T>, field?: string) {
   let cached: { revision: number; expiresAt: number; data: T } | undefined;
   let pending: { revision: number; result: Promise<T> } | undefined;
 
@@ -153,18 +154,24 @@ function catalogLoader<T>(fetchData: () => Promise<T>) {
     const revision = catalogRevision;
     if (pending?.revision === revision) return pending.result;
 
-    const result = fetchData().then((data) => {
-      if (revision === catalogRevision) {
-        cached = {
-          revision,
-          expiresAt: Date.now() + CATALOG_CACHE_TTL_MS,
-          data,
-        };
-      }
-      return data;
-    }).finally(() => {
-      if (pending?.result === result) pending = undefined;
-    });
+    const shared = field && catalogSubscriberConnected
+      ? catalogRedis
+      : undefined;
+    const result =
+      (shared && field ? shared.load(field, fetchData) : fetchData()).then(
+        (data) => {
+          if (!shared && revision === catalogRevision) {
+            cached = {
+              revision,
+              expiresAt: Date.now() + CATALOG_CACHE_TTL_MS,
+              data,
+            };
+          }
+          return data;
+        },
+      ).finally(() => {
+        if (pending?.result === result) pending = undefined;
+      });
     pending = { revision, result };
     return result;
   }
@@ -174,7 +181,7 @@ function catalogLoader<T>(fetchData: () => Promise<T>) {
 
     if (
       cached?.revision === catalogRevision &&
-      (catalogRefreshPeriodMs > 0 || cached.expiresAt > Date.now())
+      (!catalogSubscriberConnected || cached.expiresAt > Date.now())
     ) {
       return Promise.resolve(cached.data);
     }
@@ -184,14 +191,17 @@ function catalogLoader<T>(fetchData: () => Promise<T>) {
   return { load, refresh };
 }
 
-const subsystemsCatalog = catalogLoader(() =>
-  fetchCatalogList<Subsystem>(SUBSYSTEMS_API)
+const subsystemsCatalog = catalogLoader(
+  () => fetchCatalogList<Subsystem>(SUBSYSTEMS_API),
+  "subsystems",
 );
-const organizationsCatalog = catalogLoader(() =>
-  fetchCatalogList<Organization>(ORGANIZATIONS_API)
+const organizationsCatalog = catalogLoader(
+  () => fetchCatalogList<Organization>(ORGANIZATIONS_API),
+  "organizations",
 );
-const servicesCatalog = catalogLoader(() =>
-  fetchCatalogList<Service>(SERVICES_API)
+const servicesCatalog = catalogLoader(
+  () => fetchCatalogList<Service>(SERVICES_API),
+  "services",
 );
 
 export const loadSubsystems = subsystemsCatalog.load;
@@ -270,7 +280,7 @@ export async function loadPublicBodyDetails(id: string) {
 function startPeriodicCatalogRefresh(periodMs: number): void {
   let refreshing = false;
   async function refreshCatalog(): Promise<void> {
-    if (refreshing) return;
+    if (refreshing || catalogSubscriberConnected) return;
     refreshing = true;
     const results = await Promise.allSettled([
       subsystemsCatalog.refresh(),
@@ -302,44 +312,44 @@ export function startCatalogRefresh(): void {
     );
   }
   catalogRefreshPeriodMs = seconds * 1_000;
-  const listenerEnabled =
-    Deno.env.get("SDX_CATALOG_LISTENER_ENABLED") === "true";
-  if (listenerEnabled) startCatalogListener();
+  const redisUrl = Deno.env.get("SDX_CATALOG_REDIS_URL")?.trim();
+  if (redisUrl) {
+    const url = new URL(redisUrl);
+    if (!["redis:", "rediss:"].includes(url.protocol) || !url.hostname) {
+      throw new Error("SDX_CATALOG_REDIS_URL must be a Redis URL with a host");
+    }
+    const redis = connectCatalogRedis(
+      redisUrl,
+      Deno.env.get("SDX_CATALOG_REDIS_KEY")?.trim() || "sdx:catalogue:v1",
+      (connected) => {
+        catalogSubscriberConnected = connected;
+        invalidateCatalog();
+      },
+      invalidateCatalog,
+    );
+    catalogRedis = redis;
+    const port = Number(Deno.env.get("SDX_CATALOG_REFRESH_PORT") ?? "8001");
+    if (!Number.isInteger(port) || port < 1 || port > 65_535) {
+      throw new Error("SDX_CATALOG_REFRESH_PORT must be a valid TCP port");
+    }
+    Deno.serve({ port }, async (request) => {
+      if (new URL(request.url).pathname !== "/refresh") {
+        return new Response(null, { status: 404 });
+      }
+      if (request.method !== "POST") {
+        return new Response(null, { status: 405, headers: { Allow: "POST" } });
+      }
+      try {
+        await redis.clear();
+        return new Response(null, { status: 204 });
+      } catch {
+        return new Response(null, { status: 503 });
+      }
+    });
+  }
   if (catalogRefreshPeriodMs > 0) {
     startPeriodicCatalogRefresh(catalogRefreshPeriodMs);
   }
-}
-
-function startCatalogListener(): void {
-  const connectionString = Deno.env.get("SDX_CATALOG_DATABASE_URL");
-  if (!connectionString) {
-    throw new Error(
-      "SDX_CATALOG_DATABASE_URL is required when the catalogue listener is enabled",
-    );
-  }
-  try {
-    const url = new URL(connectionString);
-    if (
-      !["postgres:", "postgresql:"].includes(url.protocol) || !url.hostname ||
-      url.pathname.length < 2
-    ) {
-      throw new Error();
-    }
-  } catch {
-    throw new Error(
-      "SDX_CATALOG_DATABASE_URL must be a PostgreSQL URL with a host and database",
-    );
-  }
-
-  void listenForCatalogChanges(
-    connectionString,
-    (connected) => {
-      catalogListenerConnected = connected;
-      // Subscribing again covers writes missed during a disconnect.
-      if (connected || catalogRefreshPeriodMs === 0) invalidateCatalog();
-    },
-    invalidateCatalog,
-  );
 }
 
 export function countBy<T>(
