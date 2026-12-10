@@ -730,7 +730,7 @@ const UP_COUNTER_SIGN: UpgradeSpec = {
   key: "counterSign",
   label: "Counter-sign",
   description:
-    "Apply a second (counter) signature over the request in addition to the primary one.",
+    "Apply a second signature. Requires the gateway signing key's public key to be registered to the organization for this environment.",
   fields: [
     {
       key: "signatureAlgorithm",
@@ -816,7 +816,11 @@ const CLIENT_PATTERNS: PatternSpec[] = [
     upgrades: [
       UP_SIGN,
       UP_VERIFY,
-      UP_COUNTER_SIGN,
+      {
+        ...UP_COUNTER_SIGN,
+        description:
+          "Apply a second signature. Requires the gateway signing key's public key in the client organization's key set for this environment.",
+      },
       UP_TOKEN,
       UP_ACL,
       UP_TOKEN_EXCHANGE,
@@ -853,7 +857,11 @@ const SERVICE_PATTERNS: PatternSpec[] = [
       UP_MTLS_ACL,
       UP_SIGN,
       UP_VERIFY,
-      UP_COUNTER_SIGN,
+      {
+        ...UP_COUNTER_SIGN,
+        description:
+          "Apply a second signature. Requires the gateway signing key's public key in the service organization's key set for this environment.",
+      },
       UP_TOKEN,
       UP_ACL,
       UP_TOKEN_EXCHANGE,
