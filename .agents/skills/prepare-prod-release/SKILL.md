@@ -33,6 +33,8 @@ Use these status labels consistently in the README: ✅ **Observed**, 📝 **Pro
 
 Keep conditional items visible and give the reason when they are not applicable. When an item calls for new content, create it within the release folder. Put notices, applicable emails, and release notes in its `notices/` subfolder. Save copy-ready Jira and PR text, release notes, communications, proposed diffs, and verification instructions as applicable, and link each file from its checklist row using a relative path. Use actual known values and named placeholders for unresolved inputs, with a pointer to the step that supplies them. When updating an existing packet, preserve recorded operator evidence and check for filename collisions before replacing drafts.
 
+Link every Jira ticket reference in packet Markdown to its Jira issue, including keys in checklist cells, validation rows, and Jira or PR draft text. Use `[APS-1234](https://dpdd.atlassian.net/browse/APS-1234)`. Keep literal ticket keys in filenames and use plain text when submitting a title to a field that does not render Markdown. In public-facing copy, include Jira references only when appropriate for the audience.
+
 Use the following preparation guidance to fill the checklist rows.
 
 | Step | Inputs and outputs to prepare |
