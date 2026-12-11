@@ -1,9 +1,9 @@
 # Bug description template
 
 Use the headings that are relevant to the defect. `Problem`, `Steps to reproduce`, `Observed
-result`, `Expected result`, `Development reproduction`, `Impacts to Client`, and `Acceptance
-criteria` should normally be present. Omit unused optional sections rather than leaving empty
-placeholders.
+result`, `Expected result`, `Development reproduction`, `Technical impact`, `Impacts to Client`,
+and `Acceptance criteria` should normally be present. Omit unused optional sections rather than
+leaving empty placeholders.
 
 ```markdown
 <One sentence linking the observation to a test, release, incident, PR, or date.>
@@ -34,7 +34,8 @@ placeholders.
 
 ### Expected result
 
-<What should happen, with a link or explanation establishing the expected contract.>
+<What should happen, naming its basis in a contract, test, or stated user journey; include a link
+or explanation when available.>
 
 ### Development reproduction
 
@@ -70,10 +71,10 @@ placeholders.
 
 ### Acceptance criteria
 
-- <A request or user action following the supported contract succeeds.>
-- <The prior failure is covered by an automated regression test.>
+- <The stated expected behavior is restored for the affected request, action, or journey.>
+- <The prior failure has regression coverage when appropriate to the defect and test surface.>
 - <Unsupported input fails with the intended, actionable response when applicable.>
-- <The normal impacted-user journey no longer depends on the workaround.>
+- <When a workaround exists, the normal impacted-user journey no longer depends on it.>
 ```
 
 For an API contract mismatch, show the failing and working media types, parameters, or payload
