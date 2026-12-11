@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Release PR review (api-serv-infra)
 
-This produces a reviewer-ready description for a promotion PR in `bcgov-c/api-serv-infra`. The output is a list of every change, grouped by risk. Each HIGH and MEDIUM item gets its own TEST and PROD checkboxes, so the team can tick validation off as the release is promoted.
+This produces a reviewer-ready description for a promotion PR in `bcgov-c/api-serv-infra`. The output is a list of every change that reaches test or prod, grouped by risk. Changes that only reach dev are left out: they're already live in dev, and promoting the PR doesn't change them. Each HIGH and MEDIUM item gets its own TEST and PROD checkboxes, so the team can tick validation off as the release is promoted.
 
 Run it from an api-serv-infra clone: `/release-pr-review 377` (add "dry run" to write the description to a local file without editing the PR).
 
@@ -75,7 +75,7 @@ Three traps came up in dry runs:
 - **Check every resource around a dev-only component.** A deployment can be guarded with `count = var.workspace == "dev" ? 1 : 0` while its route, secret or ConfigMap in the same file isn't. Those siblings then get created in test and prod with nothing behind them.
 - **Some resources don't re-apply.** `lifecycle { ignore_changes = all }` (e.g. `app-postgresql-init-db.tf`) means edits only take effect in a brand-new env. Rate the change for what it does to existing envs, which is usually nothing, and say so.
 
-A change that only reaches dev is LOW in this PR, whatever it does. Say "dev only" and move on.
+A change that only reaches dev is already live there, and this PR doesn't change it. Leave it out of the description, whatever it does. Note its files for the hidden dev-only block in step 8 and move on. Be sure before you drop one: if any sibling resource, module or shared file in the change reaches test or prod, it isn't dev only. When an item is only partly dev only, describe and rate just the part that reaches test or prod.
 
 ### 4. Look upstream behind every version bump
 
@@ -88,7 +88,7 @@ Two checks find the blockers:
 
 ### 5. Rate the risk
 
-- **LOW:** really straightforward, and doesn't need a specific check as it's promoted. Dev-only changes, docs and reference files, inert config, rebuilds with no source change, small resource bumps, and non-breaking API changes such as new optional response fields or doc wording.
+- **LOW:** really straightforward, and doesn't need a specific check as it's promoted. Docs and reference files, inert config, rebuilds with no source change, small resource bumps, and non-breaking API changes such as new optional response fields or doc wording.
 - **MEDIUM:** needs a targeted check in that env, but the blast radius is limited or the failure is obvious. Examples: a DB migration with pre-checks, a chart flag that changes rendering, label or metric format changes, additive API endpoints, log pipeline changes (new outputs or volume, e.g. Fluentd copying every record to stdout), and **new public services or routes**. For a new public service, check its rate limiting, auth and log level (`DEBUG` in prod is worth calling out).
 - **HIGH:** complex, or potentially high user impact. Examples: rewrites of components on the request path or the route-sync path (dp-query-api, gwa-scheduler), anything that can delete routes or services, DR and switchover behaviour (latent: it only runs during an outage, so a bug shows up at the worst time), **breaking public API changes**, and blockers.
 
@@ -100,12 +100,12 @@ Don't inflate. The team's bar for LOW is "really doesn't need validation", so a 
 
 ### 6. User-facing and area
 
-- **User-facing?** Answer "yes", "no", "not yet (dev only)", "dormant", "marginal" or "indirect (…why…)". Internal platform, ops and dev-only work is not user-facing. A change that protects users without changing what they see is "indirect".
+- **User-facing?** Answer "yes", "no", "dormant", "marginal" or "indirect (…why…)". Internal platform and ops work is not user-facing. A change that protects users without changing what they see is "indirect".
 - **Area:** name the impacted area. Don't write "Neither" or "—". Examples: Portal, SDX, SDX (Portal) for the SDX-only paths of Portal such as the provisioner API, feeder or SDX notifications, Portal and SDX, Gateway, DR (switchover), DevHub, DNS (ops), Platform (observability, housekeeping).
 
 ### 7. Group MISC commits
 
-Lump every commit with no Jira key by theme, whether or not it has a `MISC:` prefix. Older PRs often have no prefixes and only one or two keys in 100+ commits, so most of the review is MISC grouping. Examples: an SDX release bump, SDX sandbox/org config, gateway DP tuning, observability and housekeeping. Give each group a descriptive title. A MISC bump that hides a real change, such as switchover, gets its own item.
+Lump every commit with no Jira key by theme, whether or not it has a `MISC:` prefix. Skip commits that only reach dev, as in step 3. Older PRs often have no prefixes and only one or two keys in 100+ commits, so most of the review is MISC grouping. Examples: an SDX release bump, SDX sandbox/org config, gateway DP tuning, observability and housekeeping. Give each group a descriptive title. A MISC bump that hides a real change, such as switchover, gets its own item.
 
 ### 8. Write the PR description
 
@@ -117,6 +117,8 @@ While writing each item, add a hidden `<!-- review … -->` block that says whic
 - `upstream: <owner/repo> <old>...<new> [path-prefix …]` for a component bump. The page only links to it, because upstream diffs can be huge.
 - `title: …` labels the code panel.
 - `row: …` (LOW blocks) is the start of that row's first cell, e.g. `row: APS-4772` or `row: MISC: Gateway DP tuning`. If it's missing, a title starting with a Jira key is used. A key that matches no row leaves the panel below the table, with a warning at the top of the page.
+
+Dev-only changes get no item or row. Claim their files in one more block at the end of the LOW section, titled `Dev only (already live in dev, not listed)` and with no `row:` key, so they don't show up as uncovered in the code view. In a shared file like `versions.tf`, use a `~` regex that only matches the dev lines (the new dev tag, say), never one that also catches a test or prod line. Leave the block out if there are none.
 
 GitHub doesn't render these comments, so they cost reviewers nothing on the PR. They're what step 9 uses to build the code view.
 
@@ -138,7 +140,7 @@ Write the body file in a temp directory, not the repo.
 - the commits that touched it, each expandable to its own diff
 - links to any upstream compare and the upstream PRs in it
 
-At the end, **Not covered by any item** lists every changed line, rename, binary and mode change that no block claims (whitespace-only lines are ignored). Use it as a coverage check: each leftover is either a change the description should mention (add a LOW row or a Gaps line) or a mapping you missed. In PR 377 it surfaced two undocumented dev-only `sdx-reference-impl` bumps.
+At the end, **Not covered by any item** lists every changed line, rename, binary and mode change that no block claims (whitespace-only lines are ignored). Use it as a coverage check: each leftover is either a change the description should mention (add a LOW row or a Gaps line), a dev-only change to add to the dev-only block, or a mapping you missed. In PR 377 it surfaced two dev-only `sdx-reference-impl` bumps that no block claimed.
 
 Always build the page after the description is saved, and always zip it. In a dry run, build it from the local draft with `--body-file`. GitHub won't accept `.html` attachments, and there's no API for comment attachments, so the person running the skill attaches the zip by hand. Run from the api-serv-infra clone, with `<skill>` being this skill's directory and `<tmp>` a directory outside the repo:
 
@@ -163,7 +165,7 @@ If the title is generic, suggest one built from the two or three main themes, ke
 
 ### 11. Report back
 
-In chat, lead with the blockers and the HIGH items, then link the PR. List the gaps: anything you couldn't diff (moving tags like `:dev`) or confirm (whether a namespace is live). Fixing blockers is a separate step; offer it, don't do it unasked.
+In chat, lead with the blockers and the HIGH items, then link the PR. Say in one line how many dev-only items you left out of the description, so the reader knows they were checked rather than missed. List the gaps: anything you couldn't diff (moving tags like `:dev`) or confirm (whether a namespace is live). Fixing blockers is a separate step; offer it, don't do it unasked.
 
 End by handing over the code view. Give the full path to `pr<N>-review.zip` (and the published page's link, if you made one). Ask the person to attach the zip by dragging it into a comment on the PR, because you can't attach it yourself. If the description changes later, rebuild the page and zip, and remind them to attach the new one.
 
