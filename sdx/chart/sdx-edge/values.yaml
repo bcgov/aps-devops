@@ -20,8 +20,9 @@ kong:
   # Release packages pin this; empty preserves appVersion for existing installs.
   imageTag: ""
   imageDigest: ""
-  # No http2. The template defaults to these strings when the key is absent,
-  # including a --reuse-values upgrade from 0.3.11.
+  # Still set on the chart so a --reuse-values upgrade keeps no http2 and port
+  # 3443. That upgrade reuses the old image digest, whose ENV otherwise wins.
+  # The image ENV matches these strings for deploys that do not use this chart.
   proxyListen: "0.0.0.0:8000, [::]:8000, 0.0.0.0:8443 ssl, [::]:8443 ssl, 0.0.0.0:3443 ssl"
   adminListen: "127.0.0.1:8444 ssl, [::1]:8444 ssl"
 
