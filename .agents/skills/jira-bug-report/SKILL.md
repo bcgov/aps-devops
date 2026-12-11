@@ -41,8 +41,9 @@ When a defect is detected outside DEV, attempt to reproduce it in a representati
 environment when practical. This gives the implementer a safe feedback loop and helps distinguish
 an environment-specific failure from a general defect.
 
-- Do not delay reporting an urgent production defect while arranging DEV reproduction. Draft or
-  create the bug from the production evidence first, then add the DEV result.
+- Do not delay reporting an urgent production defect while arranging DEV reproduction. Draft the
+  bug from the production evidence first. Create or update the Jira issue only when the user has
+  explicitly requested a Jira write, then add the DEV result when available.
 - Reuse the smallest production reproduction with sanitized inputs. Note relevant differences in
   version, configuration, data, permissions, traffic, or dependent services.
 - Do not change shared configuration, create damaging conditions, expose production data, or run
