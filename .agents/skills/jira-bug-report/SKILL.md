@@ -19,6 +19,14 @@ Use [references/bug-description-template.md](references/bug-description-template
 report shape. Keep sections that help explain the defect; omit optional sections that would
 only contain placeholders.
 
+## Check for duplicates before creating an issue
+
+Before creating a Jira issue, search open and recently resolved issues using the affected
+component or endpoint, exact error text or response, and distinctive terms from the observed
+symptom. Compare likely matches against the actual behavior, environment, and expected result;
+similar keywords alone do not establish a duplicate. If there is a likely match, show it to the
+user and offer to update it instead of creating another issue.
+
 ## Establish the evidence
 
 Prefer direct evidence from the failing request, UI, logs, tests, deployed environment, code,
@@ -102,4 +110,7 @@ Before returning or writing the report, confirm that:
 
 If asked to create or update the Jira issue, preserve useful existing content and fields unless
 the user asks to replace them. Read the issue back after the write and report the key, summary,
-type, status, and material fields that were requested.
+type, status, and material fields that were requested. For Jira REST API writes, convert the
+description to Atlassian Document Format (ADF); sending the Markdown draft as a plain string will
+not render correctly. When using `twg` with a Markdown description, pass
+`--description-format markdown` so it performs the conversion.
