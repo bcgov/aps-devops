@@ -7,7 +7,7 @@ temp=$(mktemp -d)
 trap 'rm -rf "$temp"' EXIT
 version=$(sed -nE 's/^ARG KONG_VERSION="?([0-9]+\.[0-9]+\.[0-9]+)"?$/\1/p' sdx/image/Dockerfile)
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-published_image=$(yq -r .kong.image.unifiedRepoTag "$chart/values.yaml")
+published_image=$(yq -r '.kong.image.unifiedRepoTag // ""' "$chart/values.yaml")
 image=$published_image
 if [[ -n "$published_image" ]]; then
   test "$(yq -r .kong.image.effectiveSemver "$chart/values.yaml")" = "$version"
@@ -32,10 +32,11 @@ yq '{"kong": {
 if [[ -z "$published_image" ]]; then
   yq -i '.kong.image.unifiedRepoTag = strenv(image) | .kong.image.effectiveSemver = strenv(version)' "$temp/wrapper.yaml"
 fi
+kong_version=$(yq -er '.dependencies[] | select(.name == "kong") | .version' "$chart/Chart.lock")
 for mode in install upgrade; do
   upgrade=false
   if [[ "$mode" == upgrade ]]; then upgrade=true; fi
-  helm template sdx-konghc "$chart/charts/kong-2.47.0.tgz" -f "$temp/upstream.yaml" --is-upgrade="$upgrade" > "$temp/upstream-render.yaml"
+  helm template sdx-konghc "$chart/charts/kong-$kong_version.tgz" -f "$temp/upstream.yaml" --is-upgrade="$upgrade" > "$temp/upstream-render.yaml"
   helm template sdx-konghc "$chart" -f "$temp/wrapper.yaml" --is-upgrade="$upgrade" > "$temp/wrapper-render.yaml"
   # Ignore Helm source comments. All deployed objects and hooks must match.
   diff -u <(sed '/^# Source:/d' "$temp/upstream-render.yaml") <(sed '/^# Source:/d' "$temp/wrapper-render.yaml")

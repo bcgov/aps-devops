@@ -7,9 +7,18 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: component-releases
+  group: ${{ startsWith(github.ref, 'refs/heads/feature/') && format('component-releases-{0}', github.ref) || 'component-releases' }}
   cancel-in-progress: false
 jobs:
+  feature:
+    name: Publish SDX development image and charts
+    if: github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/feature/')
+    uses: ./.github/workflows/.edge.yml
+    permissions:
+      contents: read
+      packages: write
+    with:
+      ref: ${{ github.sha }}
   plan:
     if: >-
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||

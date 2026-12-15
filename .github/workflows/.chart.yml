@@ -60,9 +60,9 @@ jobs:
           export KONG_VERSION CP_IMAGE="$IMAGE@$DIGEST"
           export SOURCE_SHA IMAGE_TAG="${IMAGE##*:}" VERSION DIGEST
           SOURCE_SHA=$(git rev-parse HEAD)
-          test "$(yq -r .version "$CHART/Chart.yaml")" = "$(yq -r .version "$CP/Chart.yaml")"
-          test "$(yq -r .appVersion "$CHART/Chart.yaml")" = "$(yq -r .appVersion "$CP/Chart.yaml")"
           if [[ -n "$VERSION" ]]; then
+            test "$(yq -r .version "$CHART/Chart.yaml")" = "$(yq -r .version "$CP/Chart.yaml")"
+            test "$(yq -r .appVersion "$CHART/Chart.yaml")" = "$(yq -r .appVersion "$CP/Chart.yaml")"
             test "$(yq -r .version "$CHART/Chart.yaml")" = "$VERSION"
             test "$(yq -r .appVersion "$CHART/Chart.yaml")" = "$IMAGE_TAG"
           else
