@@ -5,7 +5,7 @@
 # platform and both image platforms copy its output. CI builds arm64 under
 # QEMU, where deno and esbuild intermittently crash with SIGILL; running
 # them natively here keeps them out of emulation.
-FROM --platform=$BUILDPLATFORM denoland/deno:alpine-2.8.0 AS assets
+FROM --platform=$BUILDPLATFORM denoland/deno:alpine-2.9.9 AS assets
 
 WORKDIR /app
 
@@ -35,7 +35,7 @@ RUN deno task build:client \
     && tar -xzf /tmp/bc-sans.tgz -C /tmp/bc-sans \
     && cp /tmp/bc-sans/package/fonts/* public/fonts/
 
-FROM denoland/deno:alpine-2.8.0
+FROM denoland/deno:alpine-2.9.9
 
 WORKDIR /app
 
