@@ -7,7 +7,7 @@ A Kubernetes deployment for running SDX (Secure Data Exchange) Edge Servers as h
 ### Helm Chart (`chart/sdx-edge`)
 
 **Chart Version:** 0.3.11
-**App Version:** 3.9.1
+**App Version:** 3.9.5
 
 Deploys a Kong Gateway data plane node configured for secure data exchange operations. The chart includes:
 
@@ -208,7 +208,7 @@ hpa:
 
 ### Container Image (`image/Dockerfile`)
 
-**Base Image:** Kong Gateway 3.9.1
+**Base Image:** Kong Gateway 3.9.5
 
 Custom Kong Gateway image with extended plugin suite for secure data exchange. Configured as a data plane node with:
 
@@ -234,7 +234,7 @@ Custom Kong Gateway image with extended plugin suite for secure data exchange. C
 
 ```bash
 cd image
-docker build -t sdx-edge:3.9.1 .
+docker build -t sdx-edge:3.9.5 .
 ```
 
 ## Architecture
