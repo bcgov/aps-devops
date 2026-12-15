@@ -156,7 +156,7 @@ automatically use the sibling `thanos-query:9090` service for ISA traffic.
 ```sh
 helm upgrade -n b8840c-test --install sdx-brochure \
  --set fullnameOverride=sdx-brochure \
- -f chart.yaml -f .values-test.yaml -f values-test.yaml \
+ -f chart.yaml -f .values-test.yaml \
 bcgov/generic-api
 ```
 
