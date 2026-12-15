@@ -55,6 +55,8 @@ export interface Service {
   operations: ServiceOperation[];
 }
 
+export type ServiceDetail = Omit<Service, "subsystem" | "environment">;
+
 export interface ScopeService {
   name: string;
   /** Explicit SDX environment the service is published in (e.g. "dev", "test", "prod", "lab", "sbx"). */

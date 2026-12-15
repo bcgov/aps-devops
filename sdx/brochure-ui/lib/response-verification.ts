@@ -90,11 +90,11 @@ export async function verifyOrganizationResponse(
     });
   }
   const [edge, entity] = await Promise.all([
-    verifyEdgeToken(input.edgeToken, "response", allowed, true),
+    verifyEdgeToken(input.edgeToken, "response", allowed),
     verifyEntitySig(input.entitySig, input.edgeToken, {
       dotted: `${environment}.${memberClass}.${memberId}`,
       keysetId: expected,
-    }, "response", true),
+    }, "response"),
   ]);
   checks.push({
     label: "Edge token signature",

@@ -1,4 +1,3 @@
-import { startCatalogRefresh } from "./data.ts";
 import { getCurrentUser } from "./lib/auth.ts";
 import { redirectStrayConnectionAction } from "./lib/auth-redirect.ts";
 import { ensureFonts } from "./lib/fonts.ts";
@@ -49,7 +48,6 @@ import { handleTraffic } from "./handler/traffic.ts";
 import { handleTrust, handleVerifyResponse } from "./handler/trust.ts";
 
 await ensureFonts();
-startCatalogRefresh();
 
 const PORT = Number(Deno.env.get("PORT") ?? "5500");
 

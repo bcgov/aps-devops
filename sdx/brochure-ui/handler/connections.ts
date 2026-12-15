@@ -1,9 +1,5 @@
 import React from "react";
-import {
-  loadConnectionOrganizations,
-  loadServices,
-  loadSubsystems,
-} from "../data.ts";
+import { loadOrganizations, loadServices, loadSubsystems } from "../data.ts";
 import { config } from "../lib/config.ts";
 import type { ActivityRecord } from "../types.ts";
 import { CommonSsoPage } from "../pages/CommonSsoPage.tsx";
@@ -41,7 +37,7 @@ export async function handleConnections(
       : null;
 
   const [organizations, subsystems, services] = await Promise.all([
-    loadConnectionOrganizations(orgName),
+    loadOrganizations(),
     loadSubsystems(),
     loadServices(),
   ]);

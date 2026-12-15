@@ -4,6 +4,7 @@ import type {
   Organization,
   ResourceScope,
   Service,
+  ServiceDetail,
   Subsystem,
 } from "./types.ts";
 import {
@@ -12,12 +13,10 @@ import {
   ORG_KEYSETS_URL_BY_ENV,
 } from "./lib/environments.ts";
 import { keysForKeyset } from "./lib/keysets.ts";
-import { connectCatalogRedis } from "./lib/catalog-redis.ts";
 import { loadJwks } from "./lib/jwks.ts";
 import {
   getPublicBody,
   getPublicBodyTypes,
-  type PublicBody,
   resolvePublicBodyType,
 } from "./lib/public-bodies.ts";
 
@@ -74,24 +73,56 @@ export async function loadScopes(): Promise<ResourceScope[]> {
   return Array.isArray(data) ? (data as ResourceScope[]) : [];
 }
 
-// The list endpoint omits `access`; the per-subsystem detail response carries
-// the users and roles that have access to this subsystem (and any other
-// fields the summary list drops). Returns null on failure — callers fall back
-// to the summary already in hand.
-export async function fetchSubsystemDetail(
-  clientId: string,
-  signal?: AbortSignal,
-): Promise<Record<string, unknown> | null> {
+async function fetchDetail<T>(
+  base: string,
+  id: string,
+  query: string,
+): Promise<T | null> {
+  if (!id || id === "." || id === "..") return null;
+  const url = new URL(base + "/" + encodeURIComponent(id));
+  url.search = query;
   try {
-    const detailRes = await fetch(
-      `${SUBSYSTEMS_API}/${encodeURIComponent(clientId)}?includeAccess=true`,
-      { signal },
-    );
-    if (detailRes.ok) return await detailRes.json();
-  } catch (e) {
-    console.error(`Failed to fetch subsystem detail for ${clientId}:`, e);
+    const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    if (response.status === 404) return null;
+    if (response.status === 422) {
+      const { message } = await response.json();
+      if (
+        /^(Organization|Subsystem) .*not found$/.test(message) ||
+        message === "Member class does not matchh"
+      ) return null;
+    }
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await response.json();
+    if (base === ORGANIZATIONS_API && data?.name && !data.member) return null;
+    if (!data?.name || !data.member) {
+      throw new Error("Invalid catalogue detail");
+    }
+    return data;
+  } catch (cause) {
+    throw new CatalogUnavailableError(`Failed to load ${url}`, { cause });
   }
-  return null;
+}
+
+export function loadOrganizationDetail(name: string) {
+  return fetchDetail<
+    Organization & { subsystems?: (Subsystem & { serviceCount: number })[] }
+  >(
+    ORGANIZATIONS_API,
+    name,
+    "includeAccess=true&includeSubsystems=true",
+  );
+}
+
+export function fetchSubsystemDetail(
+  clientId: string,
+  query = "includeAccess=true",
+) {
+  if (!/^[^.]+\.[^.]+\.[^.]+$/.test(clientId)) return Promise.resolve(null);
+  return fetchDetail<Subsystem & { services?: ServiceDetail[] }>(
+    SUBSYSTEMS_API,
+    clientId,
+    query,
+  );
 }
 
 export function createSubsystemDetailLoader(subsystems: Subsystem[]) {
@@ -103,10 +134,7 @@ export function createSubsystemDetailLoader(subsystems: Subsystem[]) {
     const pending = (async () => {
       const summary = subsystems.find((item) => item.clientId === partyId);
       if (!summary || summary.access !== undefined) return summary;
-      const detail = await fetchSubsystemDetail(
-        partyId,
-        AbortSignal.timeout(5000),
-      );
+      const detail = await fetchSubsystemDetail(partyId).catch(() => null);
       return Array.isArray(detail?.access)
         ? { ...summary, access: detail.access }
         : summary;
@@ -131,225 +159,17 @@ async function fetchCatalogList<T>(url: string): Promise<T[]> {
   }
 }
 
-const CATALOG_CACHE_TTL_MS = 60_000;
-const MAX_REFRESH_PERIOD_SECONDS = 2_147_483;
-let catalogSubscriberConnected = false;
-let catalogRedis: ReturnType<typeof connectCatalogRedis> | undefined;
-let catalogRefreshPeriodMs = 0;
-let catalogRevision = 0;
-
-function invalidateCatalog(): void {
-  catalogRevision++;
-}
-
-function catalogCacheEnabled(): boolean {
-  return catalogSubscriberConnected || catalogRefreshPeriodMs > 0;
-}
-
-function catalogLoader<T>(fetchData: () => Promise<T>, field?: string) {
-  let cached: { revision: number; expiresAt: number; data: T } | undefined;
-  let pending: { revision: number; result: Promise<T> } | undefined;
-
-  function refresh(): Promise<T> {
-    const revision = catalogRevision;
-    if (pending?.revision === revision) return pending.result;
-
-    const shared = field && catalogSubscriberConnected
-      ? catalogRedis
-      : undefined;
-    const result =
-      (shared && field ? shared.load(field, fetchData) : fetchData()).then(
-        (data) => {
-          if (!shared && revision === catalogRevision) {
-            cached = {
-              revision,
-              expiresAt: Date.now() + CATALOG_CACHE_TTL_MS,
-              data,
-            };
-          }
-          return data;
-        },
-      ).finally(() => {
-        if (pending?.result === result) pending = undefined;
-      });
-    pending = { revision, result };
-    return result;
-  }
-
-  function load(fresh = false): Promise<T> {
-    if (fresh || !catalogCacheEnabled()) return fetchData();
-
-    if (
-      cached?.revision === catalogRevision &&
-      (!catalogSubscriberConnected || cached.expiresAt > Date.now())
-    ) {
-      return Promise.resolve(cached.data);
-    }
-    return refresh();
-  }
-
-  return { load, refresh };
-}
-
-const subsystemsCatalog = catalogLoader(
-  () => fetchCatalogList<Subsystem>(SUBSYSTEMS_API),
-  "subsystems",
-);
-const organizationsCatalog = catalogLoader(
-  () => fetchCatalogList<Organization>(ORGANIZATIONS_API),
-  "organizations",
-);
-const servicesCatalog = catalogLoader(
-  () => fetchCatalogList<Service>(SERVICES_API),
-  "services",
-);
-
-export const loadSubsystems = subsystemsCatalog.load;
-export const loadOrganizations = organizationsCatalog.load;
-export const loadServices = servicesCatalog.load;
-
-export async function loadConnectionOrganizations(
-  orgName: string,
-): Promise<Organization[]> {
-  const organizations = await loadOrganizations();
-  if (
-    catalogCacheEnabled() && orgName &&
-    !organizations.some((org) => org.name === orgName)
-  ) {
-    return loadOrganizations(true);
-  }
-  return organizations;
-}
-
-async function fetchPublicBodies(
-  ids: string[],
-): Promise<Map<string, PublicBody | null | Error>> {
-  const bodies = new Map<string, PublicBody | null | Error>();
-  const batchSize = 6;
-  for (let start = 0; start < ids.length; start += batchSize) {
-    await Promise.all(
-      ids.slice(start, start + batchSize).map(async (id) => {
-        try {
-          bodies.set(id, await getPublicBody(id));
-        } catch (error) {
-          bodies.set(
-            id,
-            error instanceof Error ? error : new Error(String(error)),
-          );
-        }
-      }),
-    );
-  }
-  return bodies;
-}
-
-const publicBodiesCatalog = catalogLoader(async () => {
-  const organizations = await loadOrganizations();
-  const ids = [
-    ...new Set(
-      organizations.flatMap((org) =>
-        org.publicBodyId ? [org.publicBodyId] : []
-      ),
-    ),
-  ];
-  const [types, bodies] = await Promise.all([
-    ids.length > 0 ? getPublicBodyTypes() : [],
-    fetchPublicBodies(ids),
-  ]);
-  return { types, bodies };
-});
+export const loadSubsystems = () => fetchCatalogList<Subsystem>(SUBSYSTEMS_API);
+export const loadOrganizations = () =>
+  fetchCatalogList<Organization>(ORGANIZATIONS_API);
+export const loadServices = () => fetchCatalogList<Service>(SERVICES_API);
 
 export async function loadPublicBodyDetails(id: string) {
-  if (!catalogCacheEnabled()) {
-    const [body, types] = await Promise.all([
-      getPublicBody(id),
-      getPublicBodyTypes(),
-    ]);
-    return { body, type: resolvePublicBodyType(types, body?.typeId) };
-  }
-
-  const { types, bodies } = await publicBodiesCatalog.load();
-  // A newly linked ID can appear between organization and registry refreshes.
-  const body = bodies.has(id)
-    ? (bodies.get(id) ?? null)
-    : await getPublicBody(id);
-  if (body instanceof Error) throw body;
-  return { body, type: resolvePublicBodyType(types, body?.typeId) };
-}
-
-function startPeriodicCatalogRefresh(periodMs: number): void {
-  let refreshing = false;
-  async function refreshCatalog(): Promise<void> {
-    if (refreshing || catalogSubscriberConnected) return;
-    refreshing = true;
-    const results = await Promise.allSettled([
-      subsystemsCatalog.refresh(),
-      organizationsCatalog.refresh().then(() => publicBodiesCatalog.refresh()),
-      servicesCatalog.refresh(),
-    ]);
-    refreshing = false;
-    for (const result of results) {
-      if (result.status === "rejected") {
-        console.warn("Periodic catalogue refresh failed", result.reason);
-      }
-    }
-  }
-
-  void refreshCatalog();
-  setInterval(() => void refreshCatalog(), periodMs);
-}
-
-export function startCatalogRefresh(): void {
-  const period = Deno.env.get("SDX_CATALOG_REFRESH_PERIOD_SECONDS")?.trim() ||
-    "0";
-  const seconds = Number(period);
-  if (
-    !/^\d+$/.test(period) || !Number.isSafeInteger(seconds) ||
-    seconds > MAX_REFRESH_PERIOD_SECONDS
-  ) {
-    throw new Error(
-      `SDX_CATALOG_REFRESH_PERIOD_SECONDS must be an integer between 0 and ${MAX_REFRESH_PERIOD_SECONDS}`,
-    );
-  }
-  catalogRefreshPeriodMs = seconds * 1_000;
-  const redisUrl = Deno.env.get("SDX_CATALOG_REDIS_URL")?.trim();
-  if (redisUrl) {
-    const url = new URL(redisUrl);
-    if (!["redis:", "rediss:"].includes(url.protocol) || !url.hostname) {
-      throw new Error("SDX_CATALOG_REDIS_URL must be a Redis URL with a host");
-    }
-    const redis = connectCatalogRedis(
-      redisUrl,
-      Deno.env.get("SDX_CATALOG_REDIS_KEY")?.trim() || "sdx:catalogue:v1",
-      (connected) => {
-        catalogSubscriberConnected = connected;
-        invalidateCatalog();
-      },
-      invalidateCatalog,
-    );
-    catalogRedis = redis;
-    const port = Number(Deno.env.get("SDX_CATALOG_REFRESH_PORT") ?? "8001");
-    if (!Number.isInteger(port) || port < 1 || port > 65_535) {
-      throw new Error("SDX_CATALOG_REFRESH_PORT must be a valid TCP port");
-    }
-    Deno.serve({ port }, async (request) => {
-      if (new URL(request.url).pathname !== "/refresh") {
-        return new Response(null, { status: 404 });
-      }
-      if (request.method !== "POST") {
-        return new Response(null, { status: 405, headers: { Allow: "POST" } });
-      }
-      try {
-        await redis.clear();
-        return new Response(null, { status: 204 });
-      } catch {
-        return new Response(null, { status: 503 });
-      }
-    });
-  }
-  if (catalogRefreshPeriodMs > 0) {
-    startPeriodicCatalogRefresh(catalogRefreshPeriodMs);
-  }
+  const body = await getPublicBody(id);
+  const type = body?.typeId
+    ? resolvePublicBodyType(await getPublicBodyTypes(), body.typeId)
+    : null;
+  return { body, type };
 }
 
 export function countBy<T>(
@@ -364,65 +184,43 @@ export function countBy<T>(
   return counts;
 }
 
-const TRUST_CACHE_TTL_MS = 60_000;
-let jwksExpiresAt = 0;
-let jwksPromise: Promise<JwksData[]> | null = null;
-export function getJwks(): Promise<JwksData[]> {
-  if (!jwksPromise || jwksExpiresAt <= Date.now()) {
-    jwksExpiresAt = Date.now() + TRUST_CACHE_TTL_MS;
-    jwksPromise = Promise.all(
-      JWKS_SOURCES.map(async ({ url, environment }) => {
-        const data = await loadJwks(url).catch((e): JwksData => ({
-          url,
-          fetchedAt: new Date().toISOString(),
-          keys: [],
-          error: (e as Error).message,
-        }));
-        return environment ? { ...data, environment } : data;
-      }),
-    );
-  }
-  return jwksPromise;
+export function getJwks(sources = JWKS_SOURCES): Promise<JwksData[]> {
+  return Promise.all(
+    sources.map(async ({ url, environment }) => {
+      const data = await loadJwks(url).catch((e): JwksData => ({
+        url,
+        fetchedAt: new Date().toISOString(),
+        keys: [],
+        error: (e as Error).message,
+      }));
+      return environment ? { ...data, environment } : data;
+    }),
+  );
 }
-
-// Cache of resolved JWKS keysets, keyed by their dotted SDX keyset id
-// (e.g. `sdx.sys.usr.acope.toys`, `sdx.org.usr.janis.dev`).
-const keysetCache = new Map<
-  string,
-  { expiresAt: number; promise: Promise<JwksData | null> }
->();
 
 // Fetch a keyset by its dotted id from the given registry base URL. Resolves to
 // null when the registry has no such keyset (404); other failures resolve to a
 // JwksData carrying the error.
-function getKeyset(
+async function getKeyset(
   keysetId: string,
   baseUrl: string,
 ): Promise<JwksData | null> {
-  const cached = keysetCache.get(keysetId);
-  if (cached && cached.expiresAt > Date.now()) return cached.promise;
   const url = `${baseUrl}/${
     encodeURIComponent(keysetId)
   }/.well-known/jwks.json`;
-  const promise = (async (): Promise<JwksData | null> => {
-    try {
-      return await loadJwks(url);
-    } catch (e) {
-      const msg = (e as Error).message;
-      if (msg === "HTTP 404") return null;
-      return {
-        url,
-        fetchedAt: new Date().toISOString(),
-        keys: [],
-        error: msg,
-      };
-    }
-  })();
-  keysetCache.set(keysetId, {
-    expiresAt: Date.now() + TRUST_CACHE_TTL_MS,
-    promise,
-  });
-  return promise;
+
+  try {
+    return await loadJwks(url);
+  } catch (e) {
+    const msg = (e as Error).message;
+    if (msg === "HTTP 404") return null;
+    return {
+      url,
+      fetchedAt: new Date().toISOString(),
+      keys: [],
+      error: msg,
+    };
+  }
 }
 
 interface EnvKeyset {
@@ -444,7 +242,11 @@ async function getKeysetsByEnvironment(
       if (!baseUrl) {
         // Deployments may configure only aggregate Trust registry sources.
         // Those already contain the published org/subsystem keys.
-        const sources = await getJwks();
+        const sources = await getJwks(
+          JWKS_SOURCES.filter((s) =>
+            !s.environment || s.environment === env.id
+          ),
+        );
         const matches = sources.flatMap((source) => {
           const keys = keysForKeyset(source.keys, prefix, env.id);
           return keys.length ? [{ source: source.url, keys }] : [];
@@ -536,7 +338,9 @@ async function fetchOasTags(
   return tagsByOpId;
 }
 
-export async function attachOperationTags(services: Service[]): Promise<void> {
+export async function attachOperationTags(
+  services: ServiceDetail[],
+): Promise<void> {
   // Limit the concurrency and total time spent on optional spec enrichment.
   const batchSize = 4;
   const signal = AbortSignal.timeout(3_000);
@@ -548,6 +352,7 @@ export async function attachOperationTags(services: Service[]): Promise<void> {
     await Promise.all(
       services.slice(start, start + batchSize).map(async (service) => {
         if (
+          service.specVersion?.toLowerCase().startsWith("asyncapi=") ||
           service.operations.every((op) => !op.operationId || op.tags?.length)
         ) {
           return;
@@ -561,27 +366,6 @@ export async function attachOperationTags(services: Service[]): Promise<void> {
       }),
     );
   }
-}
-
-// The summary list omits access. Fall back to the summary if detail is unavailable.
-export async function loadOrganizationDetail(
-  org: Organization,
-): Promise<Organization> {
-  try {
-    const response = await fetch(
-      `${ORGANIZATIONS_API}/${encodeURIComponent(org.name)}?includeAccess=true`,
-    );
-    if (response.ok) {
-      const detail = await response.json();
-      return { ...org, ...detail };
-    }
-  } catch (error) {
-    console.error(
-      `Failed to fetch organization detail for ${org.name}:`,
-      error,
-    );
-  }
-  return org;
 }
 
 export function openLogStream(signal: AbortSignal): Promise<Response> {

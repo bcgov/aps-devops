@@ -4,16 +4,13 @@ import {
   getOrgKeysets,
   loadActivity,
   loadOrganizationDetail,
-  loadOrganizations,
   loadPublicBodyDetails,
   loadServices,
   loadSubsystems,
   ORGANIZATION_ACTIVITY_PAGE_SIZE,
 } from "../data.ts";
 import { config } from "../lib/config.ts";
-import type { ActivityRecord } from "../types.ts";
 import { OrgDetailPage } from "../pages/OrgDetailPage.tsx";
-import { type PublicBody, type PublicBodyType } from "../lib/public-bodies.ts";
 import type { SessionUser } from "../lib/auth.ts";
 import { htmlResponse, notFound } from "./http.ts";
 
@@ -25,69 +22,62 @@ export async function handleOrganizationDetail(
   const orgName = decodeURIComponent(
     path.slice("/organizations/".length),
   );
-  const [organizations, subsystems, services] = await Promise.all([
-    loadOrganizations(),
-    loadSubsystems(),
-    loadServices(),
+  const org = await loadOrganizationDetail(orgName);
+  if (!org || org.name !== orgName) return notFound();
+  const [cards, orgKeys, activityResult, bodyResult] = await Promise.all([
+    org.subsystems ?? loadLegacyCards(orgName),
+    getOrgKeysets(org.member.memberClass, org.member.memberId),
+    loadActivity(ORGANIZATION_ACTIVITY_PAGE_SIZE, 0, org.name)
+      .then((activity) => ({ activity, activityError: null }))
+      .catch((e: Error) => ({
+        activity: [],
+        activityError: `Activity feed unavailable: ${e.message}`,
+      })),
+    org.publicBodyId
+      ? loadPublicBodyDetails(org.publicBodyId)
+        .then(({ body, type }) => ({
+          publicBody: body,
+          publicBodyType: type,
+          publicBodyError: null,
+        }))
+        .catch((e: Error) => ({
+          publicBody: null,
+          publicBodyType: null,
+          publicBodyError: `Public body lookup failed: ${e.message}`,
+        }))
+      : null,
   ]);
-  const org = organizations.find(
-    (o) => o.name === orgName,
-  );
-  if (!org) return notFound();
-  const orgDetail = await loadOrganizationDetail(org);
-  const orgSubsystems = subsystems.filter(
-    (subsystem) => subsystem.organization.name === orgName,
-  );
-  const serviceCounts = countBy(
-    services,
-    (service) => service.subsystem.clientId,
-  );
-
-  let publicBody: PublicBody | null = null;
-  let publicBodyType: PublicBodyType | null = null;
-  let publicBodyError: string | null = null;
-  if (org.publicBodyId) {
-    try {
-      const { body, type } = await loadPublicBodyDetails(org.publicBodyId);
-      publicBody = body;
-      publicBodyType = type;
-    } catch (e) {
-      publicBodyError = `Public body lookup failed: ${(e as Error).message}`;
-    }
-  }
-
-  let activity: ActivityRecord[] = [];
-  let activityError: string | null = null;
-  try {
-    activity = await loadActivity(
-      ORGANIZATION_ACTIVITY_PAGE_SIZE,
-      0,
-      org.name,
-    );
-  } catch (e) {
-    activityError = `Activity feed unavailable: ${(e as Error).message}`;
-  }
-
-  const orgKeys = await getOrgKeysets(
-    org.member.memberClass,
-    org.member.memberId,
-  );
 
   return htmlResponse(
     React.createElement(OrgDetailPage, {
-      org: orgDetail,
-      subsystems: orgSubsystems,
-      serviceCounts,
-      publicBody,
-      publicBodyType,
-      publicBodyError,
-      activity,
+      org,
+      subsystems: cards,
+      serviceCounts: Object.fromEntries(
+        cards.map((card) => [card.clientId, card.serviceCount]),
+      ),
+      ...bodyResult,
+      ...activityResult,
       activityPageSize: ORGANIZATION_ACTIVITY_PAGE_SIZE,
-      activityError,
       orgKeys,
       config,
       currentPath: path,
       user,
     }),
   );
+}
+
+// Compatibility for Portal versions without includeSubsystems.
+async function loadLegacyCards(orgName: string) {
+  const subsystems = (await loadSubsystems()).filter((s) =>
+    s.organization.name === orgName
+  );
+  if (!subsystems.length) return [];
+  const counts = countBy(
+    await loadServices(),
+    (service) => service.subsystem.clientId,
+  );
+  return subsystems.map((s) => ({
+    ...s,
+    serviceCount: counts[s.clientId] ?? 0,
+  }));
 }

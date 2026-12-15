@@ -4,10 +4,8 @@ import {
   fetchSubsystemDetail,
   getSubsystemKeysets,
   loadServices,
-  loadSubsystems,
 } from "../data.ts";
 import { config } from "../lib/config.ts";
-import type { Subsystem } from "../types.ts";
 import { SubsystemDetailPage } from "../pages/SubsystemDetailPage.tsx";
 import { getClientDetail, SdxApiError } from "../lib/connections.ts";
 import type { SessionUser } from "../lib/auth.ts";
@@ -21,30 +19,25 @@ export async function handleSubsystemDetail(
   const clientId = decodeURIComponent(
     path.slice("/subsystems/".length),
   );
-  const [subsystems, services] = await Promise.all([
-    loadSubsystems(),
-    loadServices(),
-  ]);
-  const subsystem = subsystems.find(
-    (s) => s.clientId === clientId,
+  const subsystem = await fetchSubsystemDetail(
+    clientId,
+    "includeAccess=true&includeServices=true",
   );
-  if (!subsystem) return notFound();
-  // The list endpoint omits `access`; the per-subsystem detail response
-  // carries the users and roles that have access to this subsystem.
-  const subsystemServices = structuredClone(services.filter(
-    (service) => service.subsystem.clientId === clientId,
-  ));
-  const [detail, subsystemKeys] = await Promise.all([
-    fetchSubsystemDetail(clientId),
+  if (!subsystem || subsystem.clientId !== clientId) return notFound();
+  const [subsystemKeys, subsystemServices] = await Promise.all([
     getSubsystemKeysets(clientId),
-    attachOperationTags(subsystemServices),
+    (async () => {
+      // Older Portal deployments omit the expansion, including on dev.
+      const services = subsystem.services ?? (await loadServices()).filter(
+        (service) => service.subsystem.clientId === clientId,
+      );
+      await attachOperationTags(services);
+      return services;
+    })(),
   ]);
-  const subsystemDetail: Subsystem = detail
-    ? { ...subsystem, ...detail }
-    : subsystem;
   return htmlResponse(
     React.createElement(SubsystemDetailPage, {
-      subsystem: subsystemDetail,
+      subsystem,
       services: subsystemServices,
       subsystemKeys,
       config,
@@ -65,26 +58,8 @@ export async function handleSubsystemApi(
   const clientId = decodeURIComponent(
     path.slice("/api/subsystems/".length),
   );
-  const subsystems = await loadSubsystems();
-  const subsystem = subsystems.find(
-    (s) => s.clientId === clientId,
-  );
-  if (!subsystem) {
-    console.error(
-      `/api/subsystems/${clientId}: not found in catalogue (${subsystems.length} subsystems loaded)`,
-    );
-    return new Response(
-      `subsystem not found: ${clientId}`,
-      {
-        status: 404,
-        headers: { "content-type": "text/plain" },
-      },
-    );
-  }
-  // Org-scoped client endpoint — unlike the public catalog's subsystem
-  // detail, this includes runtime group info. Takes the plain subsystem
-  // name (subsystem.name), not the dotted subsystem.clientId used to look
-  // it up in the cached catalog above.
+  const subsystem = await fetchSubsystemDetail(clientId, "");
+  if (!subsystem || subsystem.clientId !== clientId) return notFound();
   try {
     const detail = await getClientDetail(
       subsystem.organization.name,

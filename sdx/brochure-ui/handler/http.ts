@@ -10,7 +10,10 @@ export function htmlResponse(
 ): Response {
   const markup = renderToStaticMarkup(element);
   return new Response(`<!DOCTYPE html>${markup}`, {
-    headers: { "content-type": "text/html; charset=utf-8" },
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+    },
   });
 }
 

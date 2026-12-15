@@ -48,36 +48,12 @@ interface Jwks {
   keys: Jwk[];
 }
 
-// Revalidate recently used keys periodically and share concurrent fetches.
-const JWKS_CACHE_TTL_MS = 60_000;
-const jwksCache = new Map<string, { expiresAt: number; jwks: Jwks }>();
-const jwksInflight = new Map<string, Promise<Jwks>>();
-
-function fetchJwks(url: string, refresh = false): Promise<Jwks> {
-  const cached = jwksCache.get(url);
-  if (!refresh && cached && cached.expiresAt > Date.now()) return Promise.resolve(cached.jwks);
-  const inflight = jwksInflight.get(url);
-  if (inflight) return inflight;
-
-  const promise = (async () => {
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
-    try {
-      const res = await fetch(url, { signal: ctrl.signal });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const jwks = (await res.json()) as Jwks;
-      if (!jwks || !Array.isArray(jwks.keys)) {
-        throw new Error("malformed JWKS");
-      }
-      jwksCache.set(url, { expiresAt: Date.now() + JWKS_CACHE_TTL_MS, jwks });
-      return jwks;
-    } finally {
-      clearTimeout(t);
-      jwksInflight.delete(url);
-    }
-  })();
-  jwksInflight.set(url, promise);
-  return promise;
+async function fetchJwks(url: string): Promise<Jwks> {
+  const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const jwks = (await res.json()) as Jwks;
+  if (!Array.isArray(jwks?.keys)) throw new Error("malformed JWKS");
+  return jwks;
 }
 
 function b64urlToBytes(s: string): Uint8Array {
@@ -705,7 +681,6 @@ export async function verifyEdgeToken(
   token: string,
   source: HeaderSource,
   allowedJwksUrls?: readonly string[],
-  refreshJwks = false,
 ): Promise<VerificationResult> {
   let parsed: JwtParts;
   try {
@@ -726,7 +701,7 @@ export async function verifyEdgeToken(
   }
   let jwks: Jwks;
   try {
-    jwks = await fetchJwks(jwksUrl, refreshJwks);
+    jwks = await fetchJwks(jwksUrl);
   } catch (e) {
     return {
       status: "error",
@@ -941,7 +916,6 @@ export async function verifyEntitySig(
   edgeToken: string,
   entity: { dotted: string; keysetId: string },
   source: HeaderSource,
-  refreshJwks = false,
 ): Promise<VerificationResult> {
   let entitySig: Uint8Array;
   try {
@@ -974,7 +948,7 @@ export async function verifyEntitySig(
   }
   let jwks: Jwks;
   try {
-    jwks = await fetchJwks(url, refreshJwks);
+    jwks = await fetchJwks(url);
   } catch (e) {
     return {
       status: "error",

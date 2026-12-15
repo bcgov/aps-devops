@@ -126,38 +126,15 @@ connections:
 Direct R0 requests remain available through the SDX API for tools such as Restish;
 they are not exposed in this UI.
 
-## Catalogue refresh
+## Live catalogue reads
 
-The brochure UI reads organizations, subsystems, and services from the Portal
-HTTP API. Configure the same Redis instance and catalogue key on every replica
-of a deployment. The shared Redis hash holds the three lists for up to 60
-seconds. Each list is filled on demand. Public-body records and types are cached
-in each pod and invalidated along with the shared catalogue. JWKS and keysets
-retain their own expiry.
-
-| Variable | Value |
-| --- | --- |
-| `SDX_CATALOG_REDIS_URL` | Redis primary URL (`redis://` or `rediss://`). Supply it from a Kubernetes Secret. Unset disables Redis and the internal listener. |
-| `SDX_CATALOG_REDIS_KEY` | Defaults to `sdx:catalogue:v1`. Give deployments using different Portal APIs distinct keys when they share Redis. The Pub/Sub channel is the key with `:refresh` appended. |
-| `SDX_CATALOG_REFRESH_PORT` | Internal HTTP listener port. Defaults to `8001`, matching the checked-in Helm values. |
-| `SDX_CATALOG_REFRESH_PERIOD_SECONDS` | Optional whole-second interval for pod-local refresh while Redis is disabled or the subscriber is disconnected. Unset or `0` uses request-time reads during that time. |
-| `SDX_API_BASE` | Catalogue HTTP API for the same Portal environment. |
-
-Send `POST /refresh` to the ClusterIP service on port `8001`, for example
-`curl -fsS -X POST http://sdx-brochure:8001/refresh` from an authorized pod.
-The endpoint returns `204` after Redis deletes the catalogue key and publishes
-the invalidation atomically, or `503` if Redis cannot complete the operation.
-Each replica subscribes to the channel and drops its local catalogue state on
-notification and reconnect. Requests refill the lists from the Portal API as
-needed. An API request started before deletion cannot repopulate the deleted
-snapshot.
-
-Keep the public Route or ingress on the `http` service port. Where network
-policies are managed, permit the calling Portal workload to reach TCP `8001`
-and permit the UI pods to reach Redis. The Redis account needs access to the
-catalogue key and channel, including permission to evaluate the cache scripts,
-delete the key, and publish and subscribe. Portal Activity integration is
-tracked separately.
+Each request reads from the Portal HTTP API configured by `SDX_API_BASE`.
+There is no startup snapshot, polling job or database listener. Organization
+details request `includeSubsystems=true` for cards with service counts.
+Subsystem details request `includeServices=true` for that subsystem's services.
+Both request contacts with `includeAccess=true`. An empty expansion is final.
+Older Portal versions omit these fields, so the UI filters the related lists
+locally until the Portal upgrade is deployed.
 
 ## Deployment
 
