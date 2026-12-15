@@ -104,9 +104,7 @@ async function fetchDetail<T>(
 }
 
 export function loadOrganizationDetail(name: string) {
-  return fetchDetail<
-    Organization & { subsystems?: (Subsystem & { serviceCount: number })[] }
-  >(
+  return fetchDetail<Organization>(
     ORGANIZATIONS_API,
     name,
     "includeAccess=true&includeSubsystems=true",

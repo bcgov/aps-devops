@@ -19,6 +19,9 @@ export interface Organization {
   description?: string;
   member: { memberClass: string; memberId: string };
   publicBodyId?: string;
+  subsystems?: (Pick<Subsystem, "name" | "clientId" | "description"> & {
+    serviceCount: number;
+  })[];
   access?: SubsystemAccess[];
 }
 

@@ -16,15 +16,16 @@ const MEMBER_CLASS_COLORS: Record<string, string> = {
 
 export function SubsystemCard(
   { subsystem, href, serviceCount, showOrganization = true, heading = "h3" }: {
-    subsystem: Subsystem;
+    subsystem: Subsystem | Pick<Subsystem, "name" | "clientId" | "description">;
     href?: string;
     serviceCount?: number;
     showOrganization?: boolean;
     heading?: "h2" | "h3";
   },
 ) {
-  const classLabel = MEMBER_CLASS_LABELS[subsystem.member.memberClass] ?? subsystem.member.memberClass;
-  const classColor = MEMBER_CLASS_COLORS[subsystem.member.memberClass] ?? "bg-surface-muted text-ink-secondary";
+  const memberClass = "member" in subsystem ? subsystem.member.memberClass : "";
+  const classLabel = MEMBER_CLASS_LABELS[memberClass] ?? memberClass;
+  const classColor = MEMBER_CLASS_COLORS[memberClass] ?? "bg-surface-muted text-ink-secondary";
 
   const showServiceBadge = serviceCount !== undefined;
   const isClientOnly = serviceCount === 0;
@@ -37,7 +38,7 @@ export function SubsystemCard(
 
   const inner = (
     <div className="bg-white rounded-lg border border-border shadow-sm p-5 hover:shadow-md hover:border-border-medium transition-all flex flex-col gap-2 h-full">
-      {showOrganization && (
+      {showOrganization && "organization" in subsystem && (
         <div className="flex items-start justify-between gap-2">
           <span className="text-xs text-ink-secondary font-medium uppercase tracking-wide">
             {subsystem.organization.title}

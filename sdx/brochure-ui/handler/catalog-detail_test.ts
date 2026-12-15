@@ -41,17 +41,24 @@ Deno.test("organization reads fresh cards, activity and keys without catalogue l
     assert.equal(url.searchParams.get("includeSubsystems"), "true");
     return Response.json({
       ...org,
-      subsystems: [{ ...sub, serviceCount: ++count }],
+      subsystems: [{
+        name: sub.name,
+        clientId: sub.clientId,
+        description: "Provider description",
+        serviceCount: count++,
+      }],
     });
   }, async (calls) => {
-    for (const label of ["1 service", "2 services"]) {
+    for (const label of ["Client only", "1 service", "2 services"]) {
       const html = await (await handleOrganizationDetail(orgUrl, null)).text();
       assert.ok(html.includes(label));
+      assert.ok(html.includes("Provider description"));
+      assert.ok(html.includes('href="/subsystems/MIN.ABC.API"'));
     }
-    assert.equal(calls.length, 6);
+    assert.equal(calls.length, 9);
     assert.equal(
       calls.filter((u) => u.pathname.endsWith("/jwks.json")).length,
-      2,
+      3,
     );
   });
 });

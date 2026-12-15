@@ -50,11 +50,7 @@ export async function handleOrganizationDetail(
 
   return htmlResponse(
     React.createElement(OrgDetailPage, {
-      org,
-      subsystems: cards,
-      serviceCounts: Object.fromEntries(
-        cards.map((card) => [card.clientId, card.serviceCount]),
-      ),
+      org: { ...org, subsystems: cards },
       ...bodyResult,
       ...activityResult,
       activityPageSize: ORGANIZATION_ACTIVITY_PAGE_SIZE,
