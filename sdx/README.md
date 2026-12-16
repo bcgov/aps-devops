@@ -88,7 +88,8 @@ The following table lists the configurable parameters in `values.yaml`:
 | `nginx_conf`                        | Custom nginx configuration snippet                             | Session storage and secret configuration                                |
 | `shared.rbac`                       | Enable RBAC resources                                          | `true`                                                                  |
 | `shared.ca_secret`                  | Create CA secret resource                                      | `true`                                                                  |
-| `shared.fluentbit.enabled`          | Enable Fluent Bit sidecar for log forwarding                   | `true`                                                                  |
+| `shared.fluentbit.enabled`          | Deploy Fluent Bit for log forwarding                           | `true`                                                                  |
+| `shared.fluentbit.p2pOperator.enabled` | Send full Kong records to the P2P Operator as well | `false` |
 | `shared.prometheus.enabled`         | Enable Prometheus metrics collection                           | `true`                                                                  |
 | `aws.enabled`                       | Enable AWS integration                                         | `false`                                                                 |
 | `aws.region`                        | AWS region for services                                        | `us-west-2`                                                             |
@@ -283,6 +284,22 @@ docker build -t sdx-edge:3.9.5 .
 - Prometheus metrics exposed on `/metrics` endpoint, forwarded to central Prometheus instance via `remote_write` protocol.
 - Fluent Bit forwards logs to configured aggregator
 - Status endpoint available on port 8100 for health checks
+
+### Edge log forwarding
+
+Deploy the Gold Fluentd receiver for `sdx.runtime` before upgrading Edge.
+With Fluent Bit enabled, the environment's existing HTTPS aggregator receives
+a reduced record at `/sdx.runtime` for each Kong event. The record contains
+the event time, `request_uri_host` (derived from the request URL if absent),
+`route.name`, `response.status` and a `service.tags` map. Tags split at the
+first colon. Unkeyed tags are skipped and the last duplicate key wins.
+Gold counts these events in `sdx_runtime_requests_total` outside the normal
+Kong log storage and processing pipeline.
+
+Full records can contain headers, IP addresses and diagnostic details.
+To also send them to the P2P Operator through the same aggregator at
+`/sdx.operator`, set `shared.fluentbit.p2pOperator.enabled=true`. This is
+disabled by default, including on upgrades that omit the setting.
 
 ### Shipping metrics to a central Prometheus
 
