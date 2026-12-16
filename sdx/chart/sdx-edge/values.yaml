@@ -750,6 +750,9 @@ shared:
 
   fluentbit:
     enabled: true
+    # Disable full Kong logs without interrupting reduced runtime metrics.
+    p2pOperator:
+      enabled: true
 
   prometheus:
     enabled: true
