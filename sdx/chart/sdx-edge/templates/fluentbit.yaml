@@ -16,7 +16,8 @@ spec:
       app.kubernetes.io/instance: "{{ include "sdx-edge.fullname" . }}"
   template:
     metadata:
-      creationTimestamp: null
+      annotations:
+        checksum/fluentbit: {{ include "sdx-edge.fluentbitConfig" . | sha256sum }}
       labels:
         DataClass: Low
         app.kubernetes.io/name: sdx-edge
@@ -73,8 +74,8 @@ spec:
               subPath: fluentbit.yaml
             - name: config-vol
               readOnly: true
-              mountPath: /fb/parsers.conf
-              subPath: parsers.conf
+              mountPath: /fb/runtime.lua
+              subPath: runtime.lua
             - name: sdx-edge-client-cert
               mountPath: /etc/secrets/sdx-edge-client-cert
             - name: sdx-ca
@@ -106,6 +107,39 @@ spec:
   revisionHistoryLimit: 10
   progressDeadlineSeconds: 600
 ---
+{{ include "sdx-edge.fluentbitConfig" . }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sdx-log-aggregator
+  labels:
+    app.kubernetes.io/name: sdx-edge
+    app.kubernetes.io/component: fluentbit
+    enable-metrics: "true"
+spec:
+  type: ClusterIP
+  ports:
+  - name: forwarder-port
+    port: 24224
+    targetPort: 24224
+    protocol: TCP
+  selector:
+    app.kubernetes.io/name: sdx-edge
+    app.kubernetes.io/component: fluentbit
+    app.kubernetes.io/instance: "{{ include "sdx-edge.fullname" . }}"
+{{ end }}
+
+{{- define "sdx-edge.fluentbitConfig" -}}
+{{- $host := required "Missing Edge log aggregator for environment" (index .Values.sdx_aggregator_url_by_env .Values.environment) -}}
+{{- $operator := dig "p2pOperator" "enabled" true .Values.shared.fluentbit -}}
+{{- if not (kindIs "bool" $operator) -}}
+{{- fail "shared.fluentbit.p2pOperator.enabled must be a boolean" -}}
+{{- end -}}
+{{- $streams := list "p2p.runtime" -}}
+{{- if $operator -}}
+{{- $streams = append $streams "p2p.operator" -}}
+{{- end -}}
 kind: ConfigMap
 apiVersion: v1
 metadata:
@@ -129,60 +163,46 @@ data:
           buffer_chunk_size: 1M
           buffer_max_size: 20M
           mem_buf_limit: 100MB
+          tag: p2p.runtime
 
-        # - name: fluentbit_metrics
-        #   tag: internal_metrics
-        #   scrape_interval: 2
+      filters:
+        # Mark raw input so a Lua error cannot forward an unfiltered record.
+        - name: modify
+          match: p2p.runtime
+          set: "_sdx_raw yes"
+        {{- if $operator }}
+        - name: rewrite_tag
+          match: p2p.runtime
+          rule: '$_sdx_raw ^yes$ p2p.operator true'
+          emitter_mem_buf_limit: 100M
+        - name: modify
+          match: p2p.operator
+          remove: _sdx_raw
+        {{- end }}
+        - name: lua
+          match: p2p.runtime
+          script: /fb/runtime.lua
+          call: runtime
+        - name: grep
+          match: p2p.runtime
+          exclude: '_sdx_raw ^yes$'
 
       outputs:
-        # - name: stdout
-        #   match: "*"
-        #   format: json_lines
-
-        # - name: prometheus_exporter
-        #   match: internal_metrics
-        #   host: 0.0.0.0
-        #   port: 2021
-
+        {{- range $tag := $streams }}
         - name: http
-          match: "*"
-          host: {{ index .Values.sdx_aggregator_url_by_env .Values.environment }}
+          match: {{ $tag }}
+          uri: /{{ $tag }}
+          host: {{ $host | quote }}
           port: 443
-          tls.vhost: {{ index .Values.sdx_aggregator_url_by_env .Values.environment }}
+          tls.vhost: {{ $host | quote }}
           format: json
           tls: on
           tls.verify: off
           tls.ca_file: /etc/secrets/sdx-ca/ca.crt
           tls.crt_file: /etc/secrets/sdx-edge-client-cert/tls.crt
           tls.key_file: /etc/secrets/sdx-edge-client-cert/tls.key
+        {{- end }}
 
-  parsers.conf: |-
-    [MULTILINE_PARSER]
-      name        json_array
-      type        regex
-      flush_timeout 1000
-      # Regex to capture the opening and closing brackets of a JSON array
-      rule        "start_state"      /^\s*\[\s*$/   "cont"
-      rule        "cont"             /^\s*\]\s*$/   "end_state"
-      rule        "end_state"        /^.*$/         "cont"
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: sdx-log-aggregator
-  labels:
-    app.kubernetes.io/name: sdx-edge
-    app.kubernetes.io/component: fluentbit
-    enable-metrics: "true"
-spec:
-  type: ClusterIP
-  ports:
-  - name: forwarder-port
-    port: 24224
-    targetPort: 24224
-    protocol: TCP
-  selector:
-    app.kubernetes.io/name: sdx-edge
-    app.kubernetes.io/component: fluentbit
-    app.kubernetes.io/instance: "{{ include "sdx-edge.fullname" . }}"
-{{ end }}
+  runtime.lua: |-
+    {{- .Files.Get "files/runtime.lua" | nindent 4 }}
+{{- end }}

@@ -30,6 +30,10 @@ jobs:
           helm template release-check sdx/chart/sdx-edge --set use_openshift_resources=false > /dev/null
           helm template release-check sdx/chart/sdx-edge --set-string kong.imageDigest=sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa > digest-render.yaml
           test "$(grep -c 'image:.*sdx-access-point@sha256:aaaaaaaa' digest-render.yaml)" = 2
+      - name: Test Edge log forwarding
+        run: |
+          python3 -m pip install PyYAML==6.0.3
+          python3 sdx/chart/sdx-edge/ci/runtime.py
       - name: Install yq
         run: |
           curl -fsSL https://github.com/mikefarah/yq/releases/download/v4.45.1/yq_linux_amd64 -o "$RUNNER_TEMP/yq"
