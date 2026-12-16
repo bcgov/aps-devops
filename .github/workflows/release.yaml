@@ -1,20 +1,35 @@
 name: Component releases
 on:
+  workflow_dispatch:
   pull_request:
     branches: [main]
     types: [closed]
 permissions:
   contents: read
 concurrency:
-  group: component-releases
+  group: ${{ startsWith(github.ref, 'refs/heads/feature/') && format('component-releases-{0}', github.ref) || 'component-releases' }}
   cancel-in-progress: false
 jobs:
+  feature:
+    name: Publish SDX development image and charts
+    if: github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/feature/')
+    uses: ./.github/workflows/.edge.yml
+    permissions:
+      contents: read
+      packages: write
+    with:
+      ref: ${{ github.sha }}
   plan:
-    if: github.event.pull_request.merged && github.event.pull_request.head.ref == 'dev'
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.pull_request.merged && github.event.pull_request.head.ref == 'dev')
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: read
     outputs:
+      source_sha: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
+      promotion_url: ${{ steps.plan.outputs.promotion_url }}
       images: ${{ steps.plan.outputs.images }}
       has_images: ${{ steps.plan.outputs.has_images }}
       has_edge: ${{ steps.plan.outputs.has_edge }}
@@ -25,7 +40,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v7
@@ -38,8 +53,26 @@ jobs:
           curl -fsSL https://github.com/mikefarah/yq/releases/download/v4.45.1/yq_linux_amd64 -o "$RUNNER_TEMP/yq"
           chmod +x "$RUNNER_TEMP/yq"
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Resolve promotion for manual release
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" |
+            jq -e --arg sha "$GITHUB_SHA" --arg repo "$GITHUB_REPOSITORY" '
+              map(select(.merge_commit_sha == $sha and .merged_at != null and
+                .base.ref == "main" and .head.ref == "dev" and .head.repo.full_name == $repo)) |
+              if length == 1 then {pull_request: (.[0] + {merged: true})}
+              else error("Select main at a merged dev promotion") end
+            ' > "$RUNNER_TEMP/promotion.json"
       - id: plan
-        run: bash .github/scripts/release-plan.sh
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            export GITHUB_EVENT_PATH="$RUNNER_TEMP/promotion.json"
+          fi
+          bash .github/scripts/release-plan.sh
+          echo "promotion_url=$(jq -er '.pull_request.html_url' "$GITHUB_EVENT_PATH")" >> "$GITHUB_OUTPUT"
       - name: Reserve immutable component tags
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -70,7 +103,7 @@ jobs:
       context: ${{ matrix.context }}
       file: ${{ matrix.file }}
       version: ${{ matrix.version }}
-      ref: ${{ github.event.pull_request.merge_commit_sha }}
+      ref: ${{ needs.plan.outputs.source_sha }}
   edge:
     needs: plan
     if: needs.plan.outputs.has_edge == 'true'
@@ -79,7 +112,7 @@ jobs:
       contents: read
       packages: write
     with:
-      ref: ${{ github.event.pull_request.merge_commit_sha }}
+      ref: ${{ needs.plan.outputs.source_sha }}
       version: ${{ needs.plan.outputs.edge_version }}
       chart-version: ${{ needs.plan.outputs.chart_version }}
   chart:
@@ -90,7 +123,7 @@ jobs:
       contents: read
       packages: write
     with:
-      ref: ${{ github.event.pull_request.merge_commit_sha }}
+      ref: ${{ needs.plan.outputs.source_sha }}
       version: ${{ needs.plan.outputs.chart_version }}
   notes:
     needs: [plan, images, edge, chart]
@@ -107,7 +140,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          ref: ${{ needs.plan.outputs.source_sha }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/download-artifact@v8
@@ -117,7 +150,12 @@ jobs:
         if: needs.plan.outputs.has_chart == 'true'
         with:
           name: chart-sdx-edge
-          path: dist
+          path: dist/sdx-edge
+      - uses: actions/download-artifact@v8
+        if: needs.plan.outputs.has_chart == 'true'
+        with:
+          name: chart-sdx-kong-cp
+          path: dist/sdx-kong-cp
       - uses: docker/login-action@v4
         with:
           registry: ghcr.io
@@ -126,7 +164,7 @@ jobs:
       - name: Publish component tags and release notes
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_URL: ${{ needs.plan.outputs.promotion_url }}
         run: |
           set -euo pipefail
           SOURCE_SHA=$(git rev-parse HEAD)
@@ -145,7 +183,7 @@ jobs:
             git log --format='- %s (%h)' "${PREVIOUS:+$PREVIOUS..}$SOURCE_SHA" -- "${PATHS[@]}" >> notes.md
             ASSETS=()
             if [[ "$KIND" == chart ]]; then
-              ASSETS=(dist/*)
+              ASSETS=(dist/"$NAME"/*)
             else
               VERSION=$(jq -r .version <<< "$COMPONENT")
               IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}/$NAME:v$VERSION"
