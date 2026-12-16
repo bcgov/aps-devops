@@ -9,7 +9,7 @@ import {
   TrustKeysets,
 } from "../components/custom/TrustKeysets.tsx";
 import type {
-  Service,
+  ServiceDetail,
   ServiceOperation,
   SiteConfig,
   Subsystem,
@@ -201,7 +201,7 @@ function AsyncOperationRow({
 
 interface SubsystemDetailPageProps {
   subsystem: Subsystem;
-  services: Service[];
+  services: ServiceDetail[];
   subsystemKeys: EnvKeyset[];
   config: SiteConfig;
   currentPath: string;
