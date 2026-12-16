@@ -19,6 +19,9 @@ export interface Organization {
   description?: string;
   member: { memberClass: string; memberId: string };
   publicBodyId?: string;
+  subsystems?: (Pick<Subsystem, "name" | "clientId" | "description"> & {
+    serviceCount: number;
+  })[];
   access?: SubsystemAccess[];
 }
 
@@ -54,6 +57,8 @@ export interface Service {
   };
   operations: ServiceOperation[];
 }
+
+export type ServiceDetail = Omit<Service, "subsystem" | "environment">;
 
 export interface ScopeService {
   name: string;

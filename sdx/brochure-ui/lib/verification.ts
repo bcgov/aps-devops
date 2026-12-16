@@ -48,47 +48,12 @@ interface Jwks {
   keys: Jwk[];
 }
 
-// JWKS endpoints are cached for the lifetime of the server process: once a
-// JWKS URL has been resolved successfully, every subsequent verification
-// reuses the same in-memory copy. Concurrent first-time requests for the
-// same URL share a single in-flight Promise so we never fire duplicate
-// fetches against the keyset endpoint.
-const jwksCache = new Map<string, Jwks>();
-const jwksInflight = new Map<string, Promise<Jwks>>();
-
-// Drop any cached JWKS responses so the next verification re-fetches them.
-// Called when a request asks for `?refresh=1`, since deployed keysets and
-// configured JWKS endpoints can change between page loads.
-export function clearJwksCache(): void {
-  jwksCache.clear();
-  jwksInflight.clear();
-}
-
-function fetchJwks(url: string): Promise<Jwks> {
-  const cached = jwksCache.get(url);
-  if (cached) return Promise.resolve(cached);
-  const inflight = jwksInflight.get(url);
-  if (inflight) return inflight;
-
-  const promise = (async () => {
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
-    try {
-      const res = await fetch(url, { signal: ctrl.signal });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const jwks = (await res.json()) as Jwks;
-      if (!jwks || !Array.isArray(jwks.keys)) {
-        throw new Error("malformed JWKS");
-      }
-      jwksCache.set(url, jwks);
-      return jwks;
-    } finally {
-      clearTimeout(t);
-      jwksInflight.delete(url);
-    }
-  })();
-  jwksInflight.set(url, promise);
-  return promise;
+async function fetchJwks(url: string): Promise<Jwks> {
+  const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const jwks = (await res.json()) as Jwks;
+  if (!Array.isArray(jwks?.keys)) throw new Error("malformed JWKS");
+  return jwks;
 }
 
 function b64urlToBytes(s: string): Uint8Array {
