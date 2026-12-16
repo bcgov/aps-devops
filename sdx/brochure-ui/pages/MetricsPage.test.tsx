@@ -3,7 +3,7 @@ import { config } from "../lib/config.ts";
 import { connectionTraffic, runQuery } from "../lib/metrics.ts";
 import { MetricsPage } from "./MetricsPage.tsx";
 
-Deno.test("ISA traffic uses only the runtime counter for 30 daily counts", async () => {
+Deno.test("ISA traffic matches the exact client and service for 30 daily counts", async () => {
   const originalFetch = globalThis.fetch;
   let params = new URLSearchParams();
   globalThis.fetch = (url) => {
@@ -13,9 +13,10 @@ Deno.test("ISA traffic uses only the runtime counter for 30 daily counts", async
     );
   };
   try {
-    const traffic = await connectionTraffic();
+    const traffic = await connectionTraffic("MIN.CLIENT.APP", "APSDEV.API.v1");
     if (
-      params.get("query") !== "sum(increase(p2p_runtime_requests_total[1d]))"
+      params.get("query") !==
+        'sum(increase(p2p_runtime_requests_total{client="MIN.CLIENT.APP",service="APSDEV.API.v1"}[1d]))'
     ) {
       throw new Error("Unexpected ISA query");
     }

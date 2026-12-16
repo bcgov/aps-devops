@@ -84,12 +84,16 @@ export async function runQuery(name: string, dateRange = "1h"): Promise<any> {
   );
 }
 
-export async function connectionTraffic() {
+export async function connectionTraffic(clientId: string, serviceId: string) {
+  const query = metricsQuery("isa_traffic").replace(
+    /\$(client|service)\b/g,
+    (_, label) => JSON.stringify(label === "client" ? clientId : serviceId),
+  );
   const daySeconds = 86400;
   const days = 30;
   const end = Math.floor(Date.now() / 1000);
   const result = await queryRange(
-    metricsQuery("isa_traffic"),
+    query,
     (days - 1) * daySeconds,
     String(daySeconds),
     end,

@@ -9,5 +9,5 @@ queries:
     description: P2P runtime requests per second by service and status code
     query: "sum by (service, status) (rate(p2p_runtime_requests_total[5m]))"
   - name: isa_traffic
-    description: Daily request counts across all consumers and services for Information Sharing Agreements
-    query: "sum(increase(p2p_runtime_requests_total[1d]))"
+    description: Daily requests for the approved connection’s client and service
+    query: "sum(increase(p2p_runtime_requests_total{client=$client,service=$service}[1d]))"
