@@ -165,6 +165,7 @@ data:
         - name: rewrite_tag
           match: p2p.runtime
           rule: '$_sdx_raw ^yes$ p2p.operator true'
+          emitter_mem_buf_limit: 100M
         - name: modify
           match: p2p.operator
           remove: _sdx_raw
