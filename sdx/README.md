@@ -286,13 +286,14 @@ docker build -t sdx-edge:3.9.5 .
 
 ### Edge log forwarding
 
-Deploy the Gold Fluentd receiver for `sdx.runtime` before upgrading Edge.
+Deploy the Gold Fluentd receiver for `p2p.runtime` before upgrading Edge.
 With Fluent Bit enabled, the environment's existing HTTPS aggregator receives
-a reduced record at `/sdx.runtime` for each Kong event. The record contains
+a reduced record at `/p2p.runtime` for each Kong event. The record contains
 the event time, `request_uri_host` (derived from the request URL if absent),
-`route.name`, `response.status` and a `service.tags` map. Tags split at the
+`route.name`, `consumer.username` (when present), `response.status` and a
+`service.tags` map. Tags split at the
 first colon. Unkeyed tags are skipped and the last duplicate key wins.
-Gold counts these events in `sdx_runtime_requests_total` outside the normal
+Gold counts these events in `p2p_runtime_requests_total` outside the normal
 Kong log storage and processing pipeline.
 
 Fluent Bit also sends every full Kong record to the P2P Operator through

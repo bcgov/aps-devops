@@ -155,29 +155,29 @@ data:
           buffer_chunk_size: 1M
           buffer_max_size: 20M
           mem_buf_limit: 100MB
-          tag: sdx.runtime
+          tag: p2p.runtime
 
       filters:
         # Mark raw input so a Lua error cannot forward an unfiltered record.
         - name: modify
-          match: sdx.runtime
+          match: p2p.runtime
           set: "_sdx_raw yes"
         - name: rewrite_tag
-          match: sdx.runtime
+          match: p2p.runtime
           rule: '$_sdx_raw ^yes$ sdx.operator true'
         - name: modify
           match: sdx.operator
           remove: _sdx_raw
         - name: lua
-          match: sdx.runtime
+          match: p2p.runtime
           script: /fb/runtime.lua
           call: runtime
         - name: grep
-          match: sdx.runtime
+          match: p2p.runtime
           exclude: '_sdx_raw ^yes$'
 
       outputs:
-        {{- range $tag := list "sdx.runtime" "sdx.operator" }}
+        {{- range $tag := list "p2p.runtime" "sdx.operator" }}
         - name: http
           match: {{ $tag }}
           uri: /{{ $tag }}

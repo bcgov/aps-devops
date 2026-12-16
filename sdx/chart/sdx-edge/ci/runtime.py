@@ -11,12 +11,14 @@ chart = Path(__file__).resolve().parents[1]
 record = {
     "service": {"tags": ["sdx", "service:demo", "client:old", "client:a:b", "rghost:edge"]},
     "request": {"url": "https://example.org:443/a?x=y", "headers": {"cookie": "private"}},
+    "consumer": {"username": "demo-user", "id": "private", "tags": ["private"]},
     "route": {"name": "route", "id": "private"},
     "response": {"status": 401, "headers": {"other": "private"}},
 }
 expected = {
     "service": {"tags": {"service": "demo", "client": "a:b", "rghost": "edge"}},
     "request_uri_host": "example.org",
+    "consumer": {"username": "demo-user"},
     "route": {"name": "route"},
     "response": {"status": 401},
 }
@@ -31,7 +33,7 @@ def check(directory, legacy_values=False, lua_error=False):
     image = resources["Deployment"]["spec"]["template"]["spec"]["containers"][0]["image"]
     config = yaml.safe_load(data["fluentbit.yaml"])
     pipeline = config["pipeline"]
-    streams = ["sdx.runtime", "sdx.operator"]
+    streams = ["p2p.runtime", "sdx.operator"]
     assert [out["match"] for out in pipeline["outputs"]] == streams
     for out in pipeline["outputs"]:
         assert out["uri"] == "/" + out["match"]

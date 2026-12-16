@@ -1,4 +1,4 @@
--- Attach only to the sdx.runtime branch, after copying any operator record.
+-- Attach only to the p2p.runtime branch, after copying any operator record.
 local function object(value)
     return type(value) == "table" and value or {}
 end
@@ -28,6 +28,8 @@ function runtime(tag, timestamp, record)
     if next(tags) then out.service = { tags = tags } end
     local name = object(record.route).name
     if type(name) == "string" then out.route = { name = name } end
+    local username = object(record.consumer).username
+    if type(username) == "string" then out.consumer = { username = username } end
     local status = object(record.response).status
     if type(status) == "number" then out.response = { status = status } end
     return 2, timestamp, out
