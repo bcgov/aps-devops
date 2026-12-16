@@ -9,7 +9,6 @@
 - Use the design components from https://www2.gov.bc.ca/gov/content/digital/design-system/components
 - Use Deno runtime
 - Use `jsr:@std/yaml` for YAML handling
-- No environment variables
 - Serve on port 8000
 - Use latest tailwindcss
 - Use latest React version
@@ -126,6 +125,16 @@ connections:
 
 Direct R0 requests remain available through the SDX API for tools such as Restish;
 they are not exposed in this UI.
+
+## Live catalogue reads
+
+Each request reads from the Portal HTTP API configured by `SDX_API_BASE`.
+There is no startup snapshot, polling job or database listener. Organization
+details request `includeSubsystems=true` for cards with service counts.
+Subsystem details request `includeServices=true` for that subsystem's services.
+Both request contacts with `includeAccess=true`. An empty expansion is final.
+Older Portal versions omit these fields, so the UI filters the related lists
+locally until the Portal upgrade is deployed.
 
 ## Deployment
 
