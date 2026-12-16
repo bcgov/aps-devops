@@ -778,13 +778,14 @@ Deno.serve({ port: PORT }, async (req: Request) => {
       });
     }
     try {
-      const konglogData = await runQuery(
-        "konglog_service_code",
-        "24h",
-      );
+      const [konglogData, runtimeData] = await Promise.all([
+        runQuery("konglog_service_code", "24h"),
+        runQuery("p2p_runtime_service_code", "24h"),
+      ]);
       return htmlResponse(
         React.createElement(MetricsPage, {
           konglogData,
+          runtimeData,
           config,
           currentPath: "/metrics",
           user,
@@ -966,10 +967,14 @@ Deno.serve({ port: PORT }, async (req: Request) => {
     );
   }
 
-  if (path === "/api/activity/konglog") {
+  if (path === "/api/activity/konglog" || path === "/api/activity/runtime") {
+    const runtime = path === "/api/activity/runtime";
+    if (runtime && authEnabled && !user) {
+      return new Response("Unauthorized", { status: 401 });
+    }
     try {
       const data = await runQuery(
-        "konglog_service_code",
+        runtime ? "p2p_runtime_service_code" : "konglog_service_code",
         "24h",
       );
       return Response.json(data, {

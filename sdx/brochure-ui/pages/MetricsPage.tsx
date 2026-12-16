@@ -12,6 +12,7 @@ interface ActivityData {
 
 interface MetricsPageProps {
   konglogData: ActivityData;
+  runtimeData: ActivityData;
   config: SiteConfig;
   currentPath: string;
   user?: SessionUser | null;
@@ -19,19 +20,24 @@ interface MetricsPageProps {
 
 export function MetricsPage({
   konglogData,
+  runtimeData,
   config: _config,
   currentPath,
   user,
 }: MetricsPageProps) {
-  const klResult = konglogData.data.result;
+  const panels = [
+    { source: "konglog", title: "Kong Request Rate", series: konglogData.data.result },
+    { source: "runtime", title: "P2P Runtime Request Rate", series: runtimeData.data.result },
+  ];
+  const series = panels.flatMap((panel) => panel.series);
 
-  const totalPoints = klResult.reduce(
+  const totalPoints = series.reduce(
     (n, s) => n + s.values.length,
     0,
   );
 
   const services = [
-    ...new Set(klResult.map((s) => s.metric.service)),
+    ...new Set(series.map((s) => s.metric.service)),
   ].sort();
 
   return (
@@ -61,7 +67,7 @@ export function MetricsPage({
           <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div className="bg-white rounded-lg border border-border px-4 py-3">
               <dt className="text-xs text-ink-secondary mb-1">Sources</dt>
-              <dd className="font-semibold text-ink text-sm">1</dd>
+              <dd className="font-semibold text-ink text-sm">{panels.length}</dd>
             </div>
             <div className="bg-white rounded-lg border border-border px-4 py-3">
               <dt className="text-xs text-ink-secondary mb-1">Services</dt>
@@ -128,16 +134,18 @@ export function MetricsPage({
       {/* Chart.js must load before the chart init script below */}
       <script src={CHART_JS_URL} />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-        <TimeSeriesChart
-          id="chart-konglog"
-          title="Request Rate"
-          series={klResult}
-          codeField="status"
-        />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+        {panels.map(({ source, title, series }) => (
+          <TimeSeriesChart
+            key={source}
+            id={`chart-${source}`}
+            title={title}
+            series={series}
+            codeField="status"
+          />
+        ))}
       </div>
 
-      {/* Refresh script — refreshes the metrics chart in place */}
       <script
         dangerouslySetInnerHTML={{
           __html: `(function(){
@@ -145,10 +153,13 @@ export function MetricsPage({
   var countdownEl=document.getElementById('refresh-countdown');
 
   function refreshMetrics(){
-    var c=window.__sdxCharts&&window.__sdxCharts['chart-konglog'];
-    if(!c)return;
-    c.refresh('/api/activity/konglog').then(function(series){
-      if(!series)return;
+    var sources=${JSON.stringify(panels.map((panel) => panel.source))};
+    Promise.all(sources.map(function(source){
+      var chart=window.__sdxCharts&&window.__sdxCharts['chart-'+source];
+      return chart&&chart.refresh('/api/activity/'+source);
+    })).then(function(results){
+      if(results.some(function(result){return !result;}))return;
+      var series=results.flat();
       var svcs=Array.from(new Set(series.map(function(s){return s.metric.service;}))).length;
       var pts=series.reduce(function(n,s){return n+s.values.length;},0);
       var sEl=document.getElementById('stat-services');
