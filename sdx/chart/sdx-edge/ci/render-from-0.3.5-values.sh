@@ -2,7 +2,8 @@
 # Render current templates with 0.3.5-shaped values (no renewal/rotation maps,
 # no bootstrap.stageSecret / bootstrap.deferRestart, and no kong listen
 # strings). That matches Helm 3 --reuse-values on a release upgraded from
-# chart 0.3.5, where new chart defaults are not merged in.
+# chart 0.3.5, where new chart defaults are not merged in. The old image
+# digest is reused too, so the template must still set the no-http2 listeners.
 set -euo pipefail
 
 CHART_DIR=$(cd "$(dirname "$0")/.." && pwd)
@@ -60,7 +61,9 @@ if missing:
 for name, value in found.items():
     if "http2" in value:
         raise SystemExit(f"{name} still contains http2: {value}")
-print("listen fallback has no http2:")
+if "3443 ssl" not in found["KONG_PROXY_LISTEN"]:
+    raise SystemExit(f"KONG_PROXY_LISTEN is missing 3443: {found['KONG_PROXY_LISTEN']}")
+print("listen fallback has no http2 and keeps 3443:")
 for name in sorted(found):
     print(f"  {name}={found[name]}")
 PY

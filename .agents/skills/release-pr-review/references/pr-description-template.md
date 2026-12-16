@@ -1,6 +1,6 @@
 # PR description template
 
-Fill this in and drop sections that are empty. The `<!-- review -->` blocks are invisible on GitHub; they feed the code view (SKILL.md step 9). Don't add a type column or a mirrored checklist; the team asked for neither. Subtasks show their parent in brackets. Every Area names the impacted area ("Gateway", "DR (switchover)", "Platform (…)"), never "Neither" or "—".
+Fill this in and drop sections that are empty. Leave out changes that only reach dev: they're already live there, so list them nowhere except the hidden dev-only block. The `<!-- review -->` blocks are invisible on GitHub; they feed the code view (SKILL.md step 9). Don't add a type column or a mirrored checklist; the team asked for neither. Subtasks show their parent in brackets. Every Area names the impacted area ("Gateway", "DR (switchover)", "Platform (…)"), never "Neither" or "—".
 
 ````markdown
 Promotes <N> commits from `release/<name>` (cut from `dev` at <sha>) to `master`, which deploys TEST on merge. PROD follows later through `deploy/prod/package-tag` and `deploy-sdx/prod`.
@@ -10,7 +10,7 @@ Changes are grouped by risk:
 - **MEDIUM:** needs a targeted check.
 - **LOW:** straightforward, no specific validation needed.
 
-Each HIGH and MEDIUM item has TEST and PROD boxes to tick as it's validated. "MISC" items are commits with no Jira ticket, grouped by theme. Each item lists its authors, whether it's user-facing, and the area it affects.
+Changes that only reach dev are left out, since they're already live in dev. Each HIGH and MEDIUM item has TEST and PROD boxes to tick as it's validated. "MISC" items are commits with no Jira ticket, grouped by theme. Each item lists its authors, whether it's user-facing, and the area it affects.
 
 ## 🔴 HIGH
 
@@ -61,7 +61,7 @@ If a risk level has no items, keep its heading and write one line under it, e.g.
 
 | Item | Author(s) | User-facing? | Area | Notes |
 |---|---|---|---|---|
-| [APS-4567](https://dpdd.atlassian.net/browse/APS-4567) <title> | <…> | Not yet (dev only) | <Area> | <one line> |
+| [APS-4567](https://dpdd.atlassian.net/browse/APS-4567) <title> | <…> | No | <Area> | <one line> |
 | MISC: <group title> | <…> | No | <Area> | <one line> |
 
 <!-- review
@@ -74,6 +74,12 @@ files: <path> ~ <regex>
 title: <MISC group title>
 row: MISC: <start of the group title as written in the table>
 files: <path>
+-->
+
+<!-- review
+title: Dev only (already live in dev, not listed)
+files: terraform/workspaces/gold/versions.tf ~ <regex matching only the dev lines, e.g. the new dev tag>
+files: <dev-only path>
 -->
 
 ## Gaps

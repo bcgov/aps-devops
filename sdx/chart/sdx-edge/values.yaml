@@ -20,8 +20,9 @@ kong:
   # Release packages pin this; empty preserves appVersion for existing installs.
   imageTag: ""
   imageDigest: ""
-  # No http2. The template defaults to these strings when the key is absent,
-  # including a --reuse-values upgrade from 0.3.11.
+  # Still set on the chart so a --reuse-values upgrade keeps no http2 and port
+  # 3443. That upgrade reuses the old image digest, whose ENV otherwise wins.
+  # The image ENV matches these strings for deploys that do not use this chart.
   proxyListen: "0.0.0.0:8000, [::]:8000, 0.0.0.0:8443 ssl, [::]:8443 ssl, 0.0.0.0:3443 ssl"
   adminListen: "127.0.0.1:8444 ssl, [::1]:8444 ssl"
 
@@ -137,6 +138,10 @@ tls:
   # CN=GTS Root R4, O=Google Trust Services LLC, C=US
   # CN=CSBC Secure Data Exchange APSDEV Root CA
   # CN=CSBC Secure Data Exchange APSTST Root CA
+  # CN=CSBC Secure Data Exchange TEST Root CA
+  # CN=CSBC Secure Data Exchange PROD Root CA
+  # SwissSign RSA TLS OV ICA 2026 - 1
+  # SwissSign RSA TLS Root CA 2022 - 1
 
   public_ca: |-
     -----BEGIN CERTIFICATE-----
@@ -640,6 +645,100 @@ tls:
     5Ws2v0C/BBrWI+UTAiAqNqJxusfbu3t0VXjTNg4Z/+uH+bGIQgIMpasQamFQSQ==
     -----END CERTIFICATE-----
 
+    -----BEGIN CERTIFICATE-----
+    MIIBpTCCAUugAwIBAgIQBYjl1y/VB9YWcN4ix0J9/jAKBggqhkjOPQQDAjAxMS8w
+    LQYDVQQDEyZDU0JDIFNlY3VyZSBEYXRhIEV4Y2hhbmdlIFRFU1QgUm9vdCBDQTAe
+    Fw0yNjA3MTcyMTM5MTBaFw0zNjA3MTQyMTM5MTBaMDExLzAtBgNVBAMTJkNTQkMg
+    U2VjdXJlIERhdGEgRXhjaGFuZ2UgVEVTVCBSb290IENBMFkwEwYHKoZIzj0CAQYI
+    KoZIzj0DAQcDQgAEDGVAeDHUrLvBGxuZP7PS/Z8c1RZBb4z8+S7qRySm8VQO6Qt9
+    X9VTps3N8rXSk1LO15ELWT0WbWBAfOxi0om5MaNFMEMwDgYDVR0PAQH/BAQDAgEG
+    MBIGA1UdEwEB/wQIMAYBAf8CAQIwHQYDVR0OBBYEFAyGhiqDdh67pQepVugBJ35P
+    zupYMAoGCCqGSM49BAMCA0gAMEUCIQC0Z98oClh1Ngi63m9Jwvib4GUcfP7b894o
+    MGzh5gHWSAIgHZw/p+dnqJiq/ukUIUWrWxTuNmuvgIYG+/HscgaV+yM=
+    -----END CERTIFICATE-----
+    -----BEGIN CERTIFICATE-----
+    MIIBpjCCAUygAwIBAgIRAMJMz93KjTyWx4EVe4SLeAEwCgYIKoZIzj0EAwIwMTEv
+    MC0GA1UEAxMmQ1NCQyBTZWN1cmUgRGF0YSBFeGNoYW5nZSBQUk9EIFJvb3QgQ0Ew
+    HhcNMjYwNzIxMjIzMzAzWhcNMzYwNzE4MjIzMzAzWjAxMS8wLQYDVQQDEyZDU0JD
+    IFNlY3VyZSBEYXRhIEV4Y2hhbmdlIFBST0QgUm9vdCBDQTBZMBMGByqGSM49AgEG
+    CCqGSM49AwEHA0IABNj3iloPdVoyfNAFAodzvf7Fcz4Pm8l2fYxeP9hZdA8wpk2J
+    nOmK9hlgburDu3ehXREbEnZmDClxqhcwC/bfSxSjRTBDMA4GA1UdDwEB/wQEAwIB
+    BjASBgNVHRMBAf8ECDAGAQH/AgECMB0GA1UdDgQWBBTNtqkvHMI2ZafMGoKv+NQy
+    jIx4XDAKBggqhkjOPQQDAgNIADBFAiAFg+IddYG6zgqalUXVxT+PDfBgI/Jns2Mc
+    jS6ocTR5cwIhAKl/0ak7GhWLPSbpKxR7woOz+Qe7CzPsjgidM8+SFH5d
+    -----END CERTIFICATE-----
+
+    -----BEGIN CERTIFICATE-----
+    MIIGijCCBHKgAwIBAgIURAJrozWzagKxU2xVWNn9/7mQTZEwDQYJKoZIhvcNAQEL
+    BQAwUTELMAkGA1UEBhMCQ0gxFTATBgNVBAoTDFN3aXNzU2lnbiBBRzErMCkGA1UE
+    AxMiU3dpc3NTaWduIFJTQSBUTFMgUm9vdCBDQSAyMDIyIC0gMTAeFw0yNjA2MTAw
+    ODI5MjFaFw0yOTA2MTAwODI5MjFaMFAxCzAJBgNVBAYTAkNIMRUwEwYDVQQKEwxT
+    d2lzc1NpZ24gQUcxKjAoBgNVBAMMIVN3aXNzU2lnbiBSU0EgVExTIE9WIElDQSAy
+    MDI2IC0gMTCCAiIwDQYJKoZIhvcNAQEBBQADggIPADCCAgoCggIBAMzDHfg9PczY
+    uNLkdN7KqrvEaEP1atwNcjN1iM+XzUCC4wGwPUa6cE17ot+6/krgmeivO8B5rkHo
+    Ui/1mpB7Xz6UhxEeOpuNh1Lu2O1TZF0LIRQ6XrQtZf9PkLcV2e5mnelhjUijootV
+    2nRrVqCSZjfFv7qSPjUCwYVJxSG+nUrx8jVWeL/B3v6czJDqsPWdvtVClOMHJao7
+    atV4ag0wB9YMMk5hqNMcnrPQVllV80LPHc+5C3Gb5fNsIbPJVyGe6tSmvScBuixF
+    mBIKtT5FGOB6DbMvnjCu0MhbfLWCL+2pzZEm+JeTLi+5t2oSvJwrSBQYqFnaC0vZ
+    xDi7rw/vFaBLe24vDQ3rCL377WunUEWBlmBZkMW9uTYaNDsNL6ecI6mbWjl74Qu/
+    dPPF/3v/Xw2gCLDrdMBEEYUvNtNt88BzbfId4eHLdDhweyXKM4Aj7pKZWpHQvmm4
+    3XyXnMIwy/CeqruUDEcXl57f5XrBIgoRTBm/qd7x4mSHegFfNso0/K7X4d2iPWUR
+    8JyHy4XTk54yVYWbElThO04QXblZKU7WTNHnhx9C4tOyqFJCpQz+6tENwNUNc3EU
+    AZS61VrC5T32JwlNcQfBehQWBQhLPNgXkFST7ukirIPxlG5/1juD7aP1BTYPuORw
+    Wvn4ci+g6xBT3tc41RtW9HBr4hxZ4/65AgMBAAGjggFZMIIBVTBcBggrBgEFBQcB
+    AQRQME4wTAYIKwYBBQUHMAKGQGh0dHA6Ly9haWEuc3dpc3NzaWduLmNoL2Fpci1h
+    ZWZmMzc0ZC0wZjdhLTRjNTUtYTAzNC0xNDQwMjkwY2ZhMzIwEgYDVR0TAQH/BAgw
+    BgEB/wIBADApBgNVHSAEIjAgMAgGBmeBDAECAjAIBgYEAI96AQcwCgYIYIV0AVkC
+    AQIwUQYDVR0fBEowSDBGoESgQoZAaHR0cDovL2NybC5zd2lzc3NpZ24uY2gvY2Rw
+    LTk2NjFjMjlmLTkxMjEtNGY0Ni1hY2Q4LWVhZDRhMjJmNzE2MDATBgNVHSUEDDAK
+    BggrBgEFBQcDATAOBgNVHQ8BAf8EBAMCAQYwHQYDVR0OBBYEFDI3AY28ekitgzXQ
+    YkiRGvlu26YJMB8GA1UdIwQYMBaAFG+OYouTQ7DhQPanw/3xD7gPFTilMA0GCSqG
+    SIb3DQEBCwUAA4ICAQC1YbxhitOegL3KsdqavnfZXhKQ4GxMTOWU4mVK0HbKkQch
+    oNuxzmpXcZ1lO2wyNuxk+EeMTy7Tj9WIGFHfY2savVpApbacKBHCIbtlXIxCv7J0
+    3p1CDrgO4YGFTaTGSpLeHpc8nZL1EYUJrJV3v5OrV8J+RTGkce2cgoQFACX2d/Qt
+    UpZ52WNNTD9460H2skIZT9/GS+1VbmTsvEdhUpl+0IAFTPfu34gvi+MFMHxEwULm
+    2V9dHaXgndR7nk2mjkUavgQgZpCcMaB2lZYKs6wjMGyYZ1LhAQpnEmorvOaNFlck
+    Xcf6m9uMAzB7MYZB04rVyoqhz2wrExH7+MA9625yWfL3eUtCub3iu0O+C/S7z7W9
+    ZgjmzsHeU12jvW6EkW0qGwI9k0H1jcVR17X+9LPeUOATZF+9/GR8BPa7GFy5aHRe
+    DX7OjqvvVCwG5IKiJMPXRS9bxDRGgvXGXCuBsw8UlqsYO5/D86wvXjKkOqAsFUK0
+    nH7gIhvUxG56Tj175GRX4OGMom6dujNW36PlC/MDFYHHNAo60NAkAhNkZRDMu+9t
+    IvTzaTHD1pGxYpZl06LDIbyt4JxZEQscnQtVtyv0tXHRHNzX1olIWNxr2sp2R+uh
+    NpoXpVD2ygLqjxsoy+vOnXSF+H0cxUVi71ExXfClLmrscGeLw2kjtHhL0qrzCg==
+    -----END CERTIFICATE-----
+
+    -----BEGIN CERTIFICATE-----
+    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
+    -----END CERTIFICATE-----
+
 nginx_conf: |-
   set $session_storage             shm;
   set $session_secret              1234123412341234;
@@ -651,6 +750,9 @@ shared:
 
   fluentbit:
     enabled: true
+    # Disable full Kong logs without interrupting reduced runtime metrics.
+    p2pOperator:
+      enabled: true
 
   prometheus:
     enabled: true

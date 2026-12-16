@@ -10,7 +10,6 @@ import {
 import type {
   ActivityRecord,
   Organization,
-  Subsystem,
   SiteConfig,
 } from "../types.ts";
 import type { SessionUser } from "../lib/auth.ts";
@@ -35,8 +34,6 @@ const MEMBER_CLASS_COLORS: Record<string, string> = {
 
 interface OrgDetailPageProps {
   org: Organization;
-  subsystems: Subsystem[];
-  serviceCounts: Record<string, number>;
   publicBody?: PublicBody | null;
   publicBodyType?: PublicBodyType | null;
   publicBodyError?: string | null;
@@ -70,7 +67,8 @@ function PublicBodyField({
   );
 }
 
-export function OrgDetailPage({ org, subsystems, serviceCounts, publicBody, publicBodyType, publicBodyError, activity = [], activityPageSize = 20, activityError, orgKeys = [], config: _config, currentPath, user }: OrgDetailPageProps) {
+export function OrgDetailPage({ org, publicBody, publicBodyType, publicBodyError, activity = [], activityPageSize = 20, activityError, orgKeys = [], config: _config, currentPath, user }: OrgDetailPageProps) {
+  const subsystems = org.subsystems ?? [];
   const classLabel = MEMBER_CLASS_LABELS[org.member.memberClass] ?? org.member.memberClass;
   const classColor = MEMBER_CLASS_COLORS[org.member.memberClass] ?? "bg-surface-muted text-ink-secondary";
 
@@ -226,7 +224,7 @@ export function OrgDetailPage({ org, subsystems, serviceCounts, publicBody, publ
                 key={sub.clientId}
                 subsystem={sub}
                 href={`/subsystems/${sub.clientId}`}
-                serviceCount={serviceCounts[sub.clientId] ?? 0}
+                serviceCount={sub.serviceCount}
                 showOrganization={false}
               />
             ))}

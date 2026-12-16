@@ -162,10 +162,13 @@ ENV KONG_NGINX_PROXY_PROXY_SSL_VERIFY_DEPTH="2"
 # ============================================
 # Network Listeners
 # ============================================
-# Proxy listens on HTTP (8000) and HTTPS (8443) for both IPv4 and IPv6
-ENV KONG_PROXY_LISTEN="0.0.0.0:8000, [::]:8000, 0.0.0.0:8443 ssl, [::]:8443 ssl"
+# Proxy: HTTP 8000, HTTPS 8443, passthrough 3443. Admin API is local only.
+# HTTP/2 is off on both (APS-5125). Keep these in sync with the sdx-edge chart's
+# kong.proxyListen / kong.adminListen, which override them. To opt in, set
+# KONG_PROXY_LISTEN / KONG_ADMIN_LISTEN, or those chart values.
+ENV KONG_PROXY_LISTEN="0.0.0.0:8000, [::]:8000, 0.0.0.0:8443 ssl, [::]:8443 ssl, 0.0.0.0:3443 ssl"
 
-# Admin API only accessible locally for security
+# Admin API only accessible locally. No http2; see the note above.
 ENV KONG_ADMIN_LISTEN="127.0.0.1:8444 ssl, [::1]:8444 ssl"
 
 # Status endpoint for health checks on port 8100
