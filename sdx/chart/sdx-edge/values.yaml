@@ -677,10 +677,6 @@ shared:
 
   fluentbit:
     enabled: true
-    # Opt in to sending full Kong records to the P2P Operator at /sdx.operator.
-    # The reduced /sdx.runtime shipment is always active when Fluent Bit runs.
-    p2pOperator:
-      enabled: false
 
   prometheus:
     enabled: true
