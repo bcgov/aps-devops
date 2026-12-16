@@ -164,9 +164,9 @@ data:
           set: "_sdx_raw yes"
         - name: rewrite_tag
           match: p2p.runtime
-          rule: '$_sdx_raw ^yes$ sdx.operator true'
+          rule: '$_sdx_raw ^yes$ p2p.operator true'
         - name: modify
-          match: sdx.operator
+          match: p2p.operator
           remove: _sdx_raw
         - name: lua
           match: p2p.runtime
@@ -177,7 +177,7 @@ data:
           exclude: '_sdx_raw ^yes$'
 
       outputs:
-        {{- range $tag := list "p2p.runtime" "sdx.operator" }}
+        {{- range $tag := list "p2p.runtime" "p2p.operator" }}
         - name: http
           match: {{ $tag }}
           uri: /{{ $tag }}

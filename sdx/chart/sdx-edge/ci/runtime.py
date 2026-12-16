@@ -33,7 +33,7 @@ def check(directory, legacy_values=False, lua_error=False):
     image = resources["Deployment"]["spec"]["template"]["spec"]["containers"][0]["image"]
     config = yaml.safe_load(data["fluentbit.yaml"])
     pipeline = config["pipeline"]
-    streams = ["p2p.runtime", "sdx.operator"]
+    streams = ["p2p.runtime", "p2p.operator"]
     assert [out["match"] for out in pipeline["outputs"]] == streams
     for out in pipeline["outputs"]:
         assert out["uri"] == "/" + out["match"]
@@ -61,12 +61,12 @@ def check(directory, legacy_values=False, lua_error=False):
     rows = [json.loads(line) for line in result.stdout.splitlines() if line.startswith("{")]
     if lua_error:
         assert "injected" in result.stderr, result.stderr
-        streams = ["sdx.operator"]
+        streams = ["p2p.operator"]
     assert len(rows) == len(streams), (rows, result.stderr)
     for name in streams:
         row = next(row for row in rows if name in row)
         del row[name]
-        assert row == (record if name == "sdx.operator" else expected), row
+        assert row == (record if name == "p2p.operator" else expected), row
 
 
 with tempfile.TemporaryDirectory(dir=chart.parent) as temp:

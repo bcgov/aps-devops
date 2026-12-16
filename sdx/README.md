@@ -297,7 +297,7 @@ Gold counts these events in `p2p_runtime_requests_total` outside the normal
 Kong log storage and processing pipeline.
 
 Fluent Bit also sends every full Kong record to the P2P Operator through
-the same aggregator at `/sdx.operator`. These records can contain headers,
+the same aggregator at `/p2p.operator`. These records can contain headers,
 IP addresses and diagnostic details.
 
 ### Shipping metrics to a central Prometheus
