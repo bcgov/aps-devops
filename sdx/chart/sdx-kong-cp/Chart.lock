@@ -1,0 +1,6 @@
+dependencies:
+- name: kong
+  repository: https://charts.konghq.com
+  version: 2.52.0
+digest: sha256:300682f551fbf9ba03afd0d50e3d00713005b3c254e912d6dc4ca3081f632a7c
+generated: "2026-12-15T15:35:43.882845-07:00"
