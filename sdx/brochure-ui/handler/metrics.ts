@@ -23,13 +23,14 @@ export async function handleMetrics(
     });
   }
   try {
-    const konglogData = await runQuery(
-      "konglog_service_code",
-      "24h",
-    );
+    const [konglogData, runtimeData] = await Promise.all([
+      runQuery("konglog_service_code", "24h"),
+      runQuery("p2p_runtime_service_code", "24h"),
+    ]);
     return htmlResponse(
       React.createElement(MetricsPage, {
         konglogData,
+        runtimeData,
         config,
         currentPath: "/metrics",
         user,
@@ -46,10 +47,17 @@ export async function handleMetrics(
   }
 }
 
-export async function handleKongLogApi(): Promise<Response> {
+export async function handleMetricsApi(
+  url: URL,
+  user: SessionUser | null,
+): Promise<Response> {
+  const runtime = url.pathname === "/api/activity/runtime";
+  if (runtime && authEnabled && !user) {
+    return new Response("Unauthorized", { status: 401 });
+  }
   try {
     const data = await runQuery(
-      "konglog_service_code",
+      runtime ? "p2p_runtime_service_code" : "konglog_service_code",
       "24h",
     );
     return Response.json(data, {

@@ -234,7 +234,7 @@ export function ConnectionAgreement({
               <>
                 <TimeSeriesChart
                   id={`${id}-traffic`}
-                  title="All traffic · Last 30 days"
+                  title="Connection traffic · Last 30 days"
                   series={[]}
                   codeField="status"
                   dailyCounts
@@ -249,7 +249,7 @@ export function ConnectionAgreement({
             : (
               <>
                 <h3 className="mb-2 font-semibold text-bc-blue">
-                  All traffic · Last 30 days
+                  Connection traffic · Last 30 days
                 </h3>
                 <p className="text-ink-secondary">
                   Traffic is available for approved connections.

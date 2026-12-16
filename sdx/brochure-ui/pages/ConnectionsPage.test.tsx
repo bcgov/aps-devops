@@ -270,8 +270,8 @@ Deno.test("ISA shows approved scopes and offers a traffic chart", () => {
     'data-copy="owner@example.com"',
     "Client Privacy Zone",
     "Service Privacy Zone",
-    "Last 30 days",
-    "/api/connections/traffic?",
+    "Connection traffic · Last 30 days",
+    "/api/connections/traffic?org=provider&amp;clientId=MIN.CLIENT.APP&amp;serviceId=API.v1",
     ">Close</button>",
   ]) {
     if (!agreement.includes(text)) throw new Error(`Missing ISA content: ${text}`);

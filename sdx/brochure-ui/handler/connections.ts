@@ -168,7 +168,7 @@ export async function handleConnectionTraffic(
         error: "Traffic is available for approved connections.",
       }, { status: 404, headers });
     }
-    return Response.json(await connectionTraffic(), { headers });
+    return Response.json(await connectionTraffic(clientId, serviceId), { headers });
   } catch (error) {
     const status =
       error instanceof SdxApiError && [401, 403, 404].includes(error.status)

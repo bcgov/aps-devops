@@ -26,7 +26,7 @@ import { handleHelp } from "./handler/help.ts";
 import { handleHome } from "./handler/home.ts";
 import { handleRequestError, notFound } from "./handler/http.ts";
 import { handleLogs, handleLogStream } from "./handler/logs.ts";
-import { handleKongLogApi, handleMetrics } from "./handler/metrics.ts";
+import { handleMetricsApi, handleMetrics } from "./handler/metrics.ts";
 import { handleOnboardingInvite } from "./handler/onboarding-invite.ts";
 import {
   handleActivityApi,
@@ -157,8 +157,8 @@ Deno.serve(
       return handleTrust(user);
     }
 
-    if (path === "/api/activity/konglog") {
-      return handleKongLogApi();
+    if (path === "/api/activity/konglog" || path === "/api/activity/runtime") {
+      return handleMetricsApi(url, user);
     }
 
     if (path.startsWith("/organizations/")) {
