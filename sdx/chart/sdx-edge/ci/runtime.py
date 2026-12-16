@@ -24,16 +24,20 @@ expected = {
 }
 
 
-def check(directory, legacy_values=False, lua_error=False):
+def check(directory, operator=True, lua_error=False):
     cmd = ["helm", "template", "edge", str(chart), "-s", "templates/fluentbit.yaml"]
-    if legacy_values:
+    if not operator:
         cmd.extend(["--set", "shared.fluentbit.p2pOperator.enabled=false"])
     resources = {obj["kind"]: obj for obj in yaml.safe_load_all(subprocess.check_output(cmd))}
     data = resources["ConfigMap"]["data"]
     image = resources["Deployment"]["spec"]["template"]["spec"]["containers"][0]["image"]
     config = yaml.safe_load(data["fluentbit.yaml"])
     pipeline = config["pipeline"]
-    streams = ["p2p.runtime", "p2p.operator"]
+    streams = ["p2p.runtime"]
+    if operator:
+        streams.append("p2p.operator")
+    else:
+        assert "p2p.operator" not in data["fluentbit.yaml"]
     assert [out["match"] for out in pipeline["outputs"]] == streams
     for out in pipeline["outputs"]:
         assert out["uri"] == "/" + out["match"]
@@ -61,7 +65,7 @@ def check(directory, legacy_values=False, lua_error=False):
     rows = [json.loads(line) for line in result.stdout.splitlines() if line.startswith("{")]
     if lua_error:
         assert "injected" in result.stderr, result.stderr
-        streams = ["p2p.operator"]
+        streams = ["p2p.operator"] if operator else []
     assert len(rows) == len(streams), (rows, result.stderr)
     for name in streams:
         row = next(row for row in rows if name in row)
@@ -71,5 +75,6 @@ def check(directory, legacy_values=False, lua_error=False):
 
 with tempfile.TemporaryDirectory(dir=chart.parent) as temp:
     check(Path(temp))
-    check(Path(temp), legacy_values=True)
+    check(Path(temp), operator=False)
     check(Path(temp), lua_error=True)
+    check(Path(temp), operator=False, lua_error=True)

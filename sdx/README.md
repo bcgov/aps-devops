@@ -89,6 +89,7 @@ The following table lists the configurable parameters in `values.yaml`:
 | `shared.rbac`                       | Enable RBAC resources                                          | `true`                                                                  |
 | `shared.ca_secret`                  | Create CA secret resource                                      | `true`                                                                  |
 | `shared.fluentbit.enabled`          | Deploy Fluent Bit for log forwarding                           | `true`                                                                  |
+| `shared.fluentbit.p2pOperator.enabled` | Forward full Kong records to the P2P Operator | `true` |
 | `shared.prometheus.enabled`         | Enable Prometheus metrics collection                           | `true`                                                                  |
 | `aws.enabled`                       | Enable AWS integration                                         | `false`                                                                 |
 | `aws.region`                        | AWS region for services                                        | `us-west-2`                                                             |
@@ -296,9 +297,11 @@ first colon. Unkeyed tags are skipped and the last duplicate key wins.
 Gold counts these events in `p2p_runtime_requests_total` outside the normal
 Kong log storage and processing pipeline.
 
-Fluent Bit also sends every full Kong record to the P2P Operator through
+By default, Fluent Bit also sends every full Kong record to the P2P Operator through
 the same aggregator at `/p2p.operator`. These records can contain headers,
-IP addresses and diagnostic details.
+IP addresses and diagnostic details. Set
+`shared.fluentbit.p2pOperator.enabled=false` to stop sending full records
+while continuing to send reduced records to `/p2p.runtime`.
 
 ### Shipping metrics to a central Prometheus
 

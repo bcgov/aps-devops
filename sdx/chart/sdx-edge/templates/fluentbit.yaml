@@ -132,6 +132,14 @@ spec:
 
 {{- define "sdx-edge.fluentbitConfig" -}}
 {{- $host := required "Missing Edge log aggregator for environment" (index .Values.sdx_aggregator_url_by_env .Values.environment) -}}
+{{- $operator := dig "p2pOperator" "enabled" true .Values.shared.fluentbit -}}
+{{- if not (kindIs "bool" $operator) -}}
+{{- fail "shared.fluentbit.p2pOperator.enabled must be a boolean" -}}
+{{- end -}}
+{{- $streams := list "p2p.runtime" -}}
+{{- if $operator -}}
+{{- $streams = append $streams "p2p.operator" -}}
+{{- end -}}
 kind: ConfigMap
 apiVersion: v1
 metadata:
@@ -162,6 +170,7 @@ data:
         - name: modify
           match: p2p.runtime
           set: "_sdx_raw yes"
+        {{- if $operator }}
         - name: rewrite_tag
           match: p2p.runtime
           rule: '$_sdx_raw ^yes$ p2p.operator true'
@@ -169,6 +178,7 @@ data:
         - name: modify
           match: p2p.operator
           remove: _sdx_raw
+        {{- end }}
         - name: lua
           match: p2p.runtime
           script: /fb/runtime.lua
@@ -178,7 +188,7 @@ data:
           exclude: '_sdx_raw ^yes$'
 
       outputs:
-        {{- range $tag := list "p2p.runtime" "p2p.operator" }}
+        {{- range $tag := $streams }}
         - name: http
           match: {{ $tag }}
           uri: /{{ $tag }}
