@@ -62,6 +62,11 @@ Deno.test("Metrics shows both sources and counts shared services once", async ()
     ) {
       throw new Error("Missing metrics panel");
     }
+    for (const source of ["Kong", "P2P"]) {
+      if (!html.includes(`${source} Request Rate by Service and Status</h2>`)) {
+        throw new Error(`Missing service and status grouping for ${source}`);
+      }
+    }
     if (
       !/id="stat-services"[^>]*>2</.test(html) ||
       !/id="stat-points"[^>]*>3</.test(html)

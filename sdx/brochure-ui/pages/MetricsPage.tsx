@@ -27,7 +27,7 @@ export function MetricsPage({
 }: MetricsPageProps) {
   const panels = [
     { source: "konglog", title: "Kong Request Rate", series: konglogData.data.result },
-    { source: "runtime", title: "P2P Runtime Request Rate", series: runtimeData.data.result },
+    { source: "runtime", title: "P2P Request Rate", series: runtimeData.data.result },
   ];
   const series = panels.flatMap((panel) => panel.series);
 
@@ -55,7 +55,7 @@ export function MetricsPage({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
           <h1 className="text-5xl font-bold mb-2">Metrics</h1>
           <p className="text-ink-invert-secondary">
-            Request rate by service and response code, sampled from Prometheus.
+            Request rate by service and status, sampled from Prometheus.
           </p>
         </div>
       </div>
@@ -139,7 +139,7 @@ export function MetricsPage({
           <TimeSeriesChart
             key={source}
             id={`chart-${source}`}
-            title={title}
+            title={`${title} by Service and Status`}
             series={series}
             codeField="status"
           />
