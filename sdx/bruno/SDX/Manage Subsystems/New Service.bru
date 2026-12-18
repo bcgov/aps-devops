@@ -5,31 +5,40 @@ meta {
 }
 
 put {
-  url: {{BASE}}/organizations/:org/oas-services
-  body: multipartForm
+  url: {{BASE}}/organizations/:org/oas-services?subsystem=ICM-PROTO&environment=dev
+  body: file
   auth: inherit
+}
+
+params:query {
+  subsystem: ICM-PROTO
+  environment: dev
 }
 
 params:path {
   org: {{ORG}}
 }
 
-body:json {
-  {
-    "name": "BRUNO"
-  }
-}
-
-body:multipart-form {
-  subsystem: ICM-PROTO
-  configFile: @file(/Users/aidancope/Downloads/ICM-PROTO.v1.yaml)
-}
-
-vars:pre-request {
-  SERVER: https://api-gov-bc-ca.dev.api.gov.bc.ca/ds/api/sdx/v1
+body:file {
+  file: @file(./service.yaml) @contentType(application/yaml; charset=utf-8)
 }
 
 settings {
   encodeUrl: true
   timeout: 0
+}
+
+docs {
+  Select your OpenAPI document in the Body tab, replacing the example service.yaml path.
+  Set subsystem and environment in the Params tab. The environment must be one of the
+  target server's configured SDX_ENVIRONMENTS values. An optional upstreamUrl query
+  parameter overrides the service upstream URL.
+
+  Send the complete document as a raw file, without multipart form fields or JSON
+  string serialization. Use application/yaml for YAML, application/json for JSON,
+  or application/octet-stream for either format. Uploads are limited to 300 KiB.
+
+  Requires the APS-5196 Portal update for application/yaml and application/json uploads.
+  Unsupported or missing content types return 415; empty or invalid documents return
+  422; oversized documents return 413.
 }
