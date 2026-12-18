@@ -5,7 +5,7 @@ apiVersion: route.openshift.io/v1
 metadata:
   name: "{{- .Values.route.host }}"
   labels:
-    app.kubernetes.io/name: sdx-edge
+    app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
     app.kubernetes.io/component: ocp-route
     app.kubernetes.io/instance: "{{ include "sdx-edge.fullname" . }}"
     data-plane: "{{ include "sdx-edge.fullname" . }}"

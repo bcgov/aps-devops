@@ -2,16 +2,16 @@
 kind: Deployment
 apiVersion: apps/v1
 metadata:
-  name: sdx-fluentbit
+  name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-fluentbit") }}
   labels:
-    app.kubernetes.io/name: sdx-edge
+    app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
     app.kubernetes.io/component: fluentbit
     app.kubernetes.io/instance: "{{ include "sdx-edge.fullname" . }}"
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app.kubernetes.io/name: sdx-edge
+      app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
       app.kubernetes.io/component: fluentbit
       app.kubernetes.io/instance: "{{ include "sdx-edge.fullname" . }}"
   template:
@@ -20,7 +20,7 @@ spec:
         checksum/fluentbit: {{ include "sdx-edge.fluentbitConfig" . | sha256sum }}
       labels:
         DataClass: Low
-        app.kubernetes.io/name: sdx-edge
+        app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
         app.kubernetes.io/component: fluentbit
         app.kubernetes.io/instance: "{{ include "sdx-edge.fullname" . }}"
     spec:
@@ -89,15 +89,14 @@ spec:
       volumes:
         - name: config-vol
           configMap:
-            name: sdx-fluentbit-config
+            name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-fluentbit-config") }}
             defaultMode: 420
         - name: sdx-edge-client-cert
           secret:
             secretName: {{ include "sdx-edge.fullname" . }}-client
         - name: sdx-ca
           secret:
-            secretName: sdx-public-ca
-
+            secretName: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-public-ca") }}
       dnsPolicy: ClusterFirst
   strategy:
     type: RollingUpdate
@@ -112,9 +111,9 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: sdx-log-aggregator
+  name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-log-aggregator") }}
   labels:
-    app.kubernetes.io/name: sdx-edge
+    app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
     app.kubernetes.io/component: fluentbit
     enable-metrics: "true"
 spec:
@@ -125,7 +124,7 @@ spec:
     targetPort: 24224
     protocol: TCP
   selector:
-    app.kubernetes.io/name: sdx-edge
+    app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
     app.kubernetes.io/component: fluentbit
     app.kubernetes.io/instance: "{{ include "sdx-edge.fullname" . }}"
 {{ end }}
@@ -143,7 +142,7 @@ spec:
 kind: ConfigMap
 apiVersion: v1
 metadata:
-  name: sdx-fluentbit-config
+  name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-fluentbit-config") }}
   labels: {}
 data:
   fluentbit.yaml: |-

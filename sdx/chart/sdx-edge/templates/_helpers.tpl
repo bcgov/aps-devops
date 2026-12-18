@@ -31,3 +31,25 @@ ghcr.io/bcgov/aps-devops/sdx-access-point@{{ .Values.kong.imageDigest }}
 ghcr.io/bcgov/aps-devops/sdx-access-point:{{ default .Chart.AppVersion .Values.kong.imageTag }}
 {{- end -}}
 {{- end -}}
+
+{{/* Shared resources belong to one P2P instance, shared by its edges. */}}
+{{- define "sdx-edge.sharedName" -}}
+{{- $suffix := default "" .root.Values.instanceSuffix -}}
+{{- if and $suffix (not (regexMatch "^[a-z0-9]{1,12}$" $suffix)) -}}
+{{- fail "instanceSuffix must be empty or 1-12 lowercase alphanumeric characters" -}}
+{{- end -}}
+{{- printf "%s%s" .name (ternary (printf "-%s" $suffix) "" (ne $suffix "")) -}}
+{{- end -}}
+
+{{- define "sdx-edge.edgeId" -}}
+{{- default .Release.Name .Values.edgeId -}}
+{{- end -}}
+
+{{/* GWA targets the logical runtime group, not the suffixed release. */}}
+{{- define "sdx-edge.runtimeGroup" -}}
+{{- if .Values.edgeId -}}
+{{- printf "sdx-edge-%s" .Values.edgeId -}}
+{{- else -}}
+{{- include "sdx-edge.fullname" . -}}
+{{- end -}}
+{{- end -}}

@@ -15,7 +15,7 @@ kind: Job
 metadata:
   name: "{{ include "sdx-edge.fullname" . }}-boot-{{ sha256sum .Values.bootstrap.tls.token | trunc 8 }}"
   labels:
-    app.kubernetes.io/name: sdx-edge
+    app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
     app.kubernetes.io/component: job-cert-bootstrap
     app.kubernetes.io/instance: "{{ include "sdx-edge.fullname" . }}"
     data-plane: "{{ include "sdx-edge.fullname" . }}"
@@ -29,13 +29,13 @@ spec:
     metadata:
       labels:
         DataClass: Low
-        app.kubernetes.io/name: sdx-edge
+        app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
         app.kubernetes.io/component: job-cert-bootstrap
         app.kubernetes.io/instance: "{{ include "sdx-edge.fullname" . }}"
         data-plane: "{{ include "sdx-edge.fullname" . }}"
     spec:
       restartPolicy: Never
-      serviceAccountName: sdx-job-cert-bootstrap
+      serviceAccountName: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-job-cert-bootstrap") }}
       schedulerName: default-scheduler
       enableServiceLinks: true
       terminationGracePeriodSeconds: 30
@@ -99,7 +99,7 @@ spec:
 
                 kubectl create secret \
                   --save-config --dry-run=client -o yaml \
-                  generic sdx-edge-ca \
+                  generic {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge-ca") }} \
                   --from-file=ca.crt=./roots.pem | kubectl apply -f -
 {{- end }}
 {{- if and .Values.kong.enabled (not (.Values.bootstrap.stageSecret | default false)) (not (.Values.bootstrap.deferRestart | default false)) }}
@@ -148,17 +148,17 @@ spec:
 kind: ServiceAccount
 apiVersion: v1
 metadata:
-  name: sdx-job-cert-bootstrap
+  name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-job-cert-bootstrap") }}
   labels:
-    app.kubernetes.io/name: sdx-edge
+    app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
     app.kubernetes.io/component: job-cert-bootstrap
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-  name: sdx-job-cert-bootstrap
+  name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-job-cert-bootstrap") }}
   labels:
-    app.kubernetes.io/name: sdx-edge
+    app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
     app.kubernetes.io/component: job-cert-bootstrap
 rules:
   - verbs:
@@ -181,15 +181,15 @@ rules:
 kind: RoleBinding
 apiVersion: rbac.authorization.k8s.io/v1
 metadata:
-  name: sdx-job-cert-bootstrap
+  name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-job-cert-bootstrap") }}
   labels:
-    app.kubernetes.io/name: sdx-edge
+    app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
     app.kubernetes.io/component: job-cert-bootstrap
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
-  name: sdx-job-cert-bootstrap
+  name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-job-cert-bootstrap") }}
 subjects:
   - kind: ServiceAccount
-    name: sdx-job-cert-bootstrap
+    name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-job-cert-bootstrap") }}
 {{ end }}

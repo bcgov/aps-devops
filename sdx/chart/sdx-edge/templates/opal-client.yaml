@@ -4,7 +4,7 @@ kind: Service
 metadata:
   name: "{{ include "sdx-edge.fullname" . }}-opal"
   labels:
-    app.kubernetes.io/name: sdx-edge
+    app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
     app.kubernetes.io/component: opal-client
     app.kubernetes.io/instance: "{{ include "sdx-edge.fullname" . }}"
     opal.ac/role: client
@@ -20,7 +20,7 @@ spec:
       targetPort: opa
       protocol: TCP
   selector:
-    app.kubernetes.io/name: sdx-edge
+    app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
     app.kubernetes.io/component: opal-client
     app.kubernetes.io/instance: "{{ include "sdx-edge.fullname" . }}"
     opal.ac/role: client
@@ -31,7 +31,7 @@ kind: Deployment
 metadata:
   name: "{{ include "sdx-edge.fullname" . }}-opal"
   labels:
-    app.kubernetes.io/name: sdx-edge
+    app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
     app.kubernetes.io/component: opal-client
     app.kubernetes.io/instance: "{{ include "sdx-edge.fullname" . }}"
     opal.ac/role: client
@@ -39,14 +39,14 @@ spec:
   replicas: 1
   selector:
     matchLabels:
-      app.kubernetes.io/name: sdx-edge
+      app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
       app.kubernetes.io/component: opal-client
       app.kubernetes.io/instance: "{{ include "sdx-edge.fullname" . }}"
       opal.ac/role: client
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: sdx-edge
+        app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
         app.kubernetes.io/component: opal-client
         app.kubernetes.io/instance: "{{ include "sdx-edge.fullname" . }}"
         opal.ac/role: client

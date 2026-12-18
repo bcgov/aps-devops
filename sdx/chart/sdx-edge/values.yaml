@@ -1,5 +1,11 @@
 name: example
 
+# Optional co-located P2P instance. Empty preserves existing resource names.
+instanceSuffix: ""
+# Logical runtime-group identity; defaults to the Helm release name.
+# For release pzgw-bct, use edgeId: pzgw and instanceSuffix: bct.
+edgeId: ""
+
 hpa:
   minReplicas: 1
   maxReplicas: 1

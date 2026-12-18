@@ -8,7 +8,7 @@ kind: CronJob
 metadata:
   name: "{{ include "sdx-edge.fullname" . }}-cert-renewal"
   labels:
-    app.kubernetes.io/name: sdx-edge
+    app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
     app.kubernetes.io/component: job-cert-renewal
     app.kubernetes.io/instance: "{{ include "sdx-edge.fullname" . }}"
     data-plane: "{{ include "sdx-edge.fullname" . }}"
@@ -29,13 +29,13 @@ spec:
         metadata:
           labels:
             DataClass: Low
-            app.kubernetes.io/name: sdx-edge
+            app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
             app.kubernetes.io/component: job-cert-renewal
             app.kubernetes.io/instance: "{{ include "sdx-edge.fullname" . }}"
             data-plane: "{{ include "sdx-edge.fullname" . }}"
         spec:
           restartPolicy: Never
-          serviceAccountName: sdx-job-cert-renewal
+          serviceAccountName: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-job-cert-renewal") }}
           schedulerName: default-scheduler
           enableServiceLinks: true
           terminationGracePeriodSeconds: 30
@@ -82,7 +82,7 @@ spec:
                     kubectl rollout restart deployment $EDGE_NAME
 {{- end }}
 {{- if .Values.shared.fluentbit.enabled }}
-                    kubectl rollout restart deployment sdx-fluentbit
+                    kubectl rollout restart deployment {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-fluentbit") }}
 {{- end }}
 
               env:
@@ -118,7 +118,7 @@ spec:
                 secretName: {{ include "sdx-edge.fullname" . }}-client
             - name: sdx-edge-ca
               secret:
-                secretName: sdx-edge-ca
+                secretName: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge-ca") }}
           dnsPolicy: ClusterFirst
   successfulJobsHistoryLimit: 1
   failedJobsHistoryLimit: 6
@@ -127,17 +127,17 @@ spec:
 kind: ServiceAccount
 apiVersion: v1
 metadata:
-  name: sdx-job-cert-renewal
+  name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-job-cert-renewal") }}
   labels:
-    app.kubernetes.io/name: sdx-edge
+    app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
     app.kubernetes.io/component: job-cert-renewal
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-  name: sdx-job-cert-renewal
+  name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-job-cert-renewal") }}
   labels:
-    app.kubernetes.io/name: sdx-edge
+    app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
     app.kubernetes.io/component: job-cert-renewal
 rules:
   - verbs:
@@ -160,15 +160,15 @@ rules:
 kind: RoleBinding
 apiVersion: rbac.authorization.k8s.io/v1
 metadata:
-  name: sdx-job-cert-renewal
+  name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-job-cert-renewal") }}
   labels:
-    app.kubernetes.io/name: sdx-edge
+    app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
     app.kubernetes.io/component: job-cert-renewal
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
-  name: sdx-job-cert-renewal
+  name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-job-cert-renewal") }}
 subjects:
   - kind: ServiceAccount
-    name: sdx-job-cert-renewal
+    name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-job-cert-renewal") }}
 {{ end }}
