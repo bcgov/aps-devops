@@ -35,7 +35,7 @@ spec:
         data-plane: "{{ include "sdx-edge.fullname" . }}"
     spec:
       restartPolicy: Never
-      serviceAccountName: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-job-cert-bootstrap") }}
+      serviceAccountName: {{ include "sdx-edge.certificateJobName" (dict "root" . "job" "bootstrap") }}
       schedulerName: default-scheduler
       enableServiceLinks: true
       terminationGracePeriodSeconds: 30
@@ -79,8 +79,10 @@ spec:
                   --cert=./tls.crt \
                   --key=./tls.key | kubectl apply -f -
 {{- else }}
+{{- if not .Values.instanceSuffix }}
                 kubectl delete secret ${EDGE_NAME}-client || true
                 kubectl delete secret ${EDGE_NAME}-server || true
+{{- end }}
 
                 kubectl create secret \
                   --save-config --dry-run=client -o yaml \
@@ -144,11 +146,11 @@ spec:
       dnsPolicy: ClusterFirst
 ---
 {{ end }}
-{{ if .Values.shared.rbac }}
+{{ if or .Values.shared.rbac .Values.instanceSuffix }}
 kind: ServiceAccount
 apiVersion: v1
 metadata:
-  name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-job-cert-bootstrap") }}
+  name: {{ include "sdx-edge.certificateJobName" (dict "root" . "job" "bootstrap") }}
   labels:
     app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
     app.kubernetes.io/component: job-cert-bootstrap
@@ -156,11 +158,33 @@ metadata:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-  name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-job-cert-bootstrap") }}
+  name: {{ include "sdx-edge.certificateJobName" (dict "root" . "job" "bootstrap") }}
   labels:
     app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
     app.kubernetes.io/component: job-cert-bootstrap
 rules:
+{{- if .Values.instanceSuffix }}
+  - verbs: [get, patch]
+    apiGroups: [""]
+    resources: [secrets]
+    resourceNames:
+      - {{ include "sdx-edge.fullname" . }}-client
+      - {{ include "sdx-edge.fullname" . }}-server
+      - {{ include "sdx-edge.fullname" . }}-client-next
+{{- if .Values.shared.ca_secret }}
+      - {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge-ca") }}
+{{- end }}
+  # Kubernetes cannot restrict CREATE by resourceNames. Bootstrap only; it
+  # cannot read or patch another edge's existing secrets, and cannot delete.
+  - verbs: [create]
+    apiGroups: [""]
+    resources: [secrets]
+  - verbs: [get, patch]
+    apiGroups: [apps]
+    resources: [deployments]
+    resourceNames:
+      - {{ include "sdx-edge.fullname" . }}
+{{- else }}
   - verbs:
       - get
       - create
@@ -177,19 +201,20 @@ rules:
       - apps
     resources:
       - deployments
+{{- end }}
 ---
 kind: RoleBinding
 apiVersion: rbac.authorization.k8s.io/v1
 metadata:
-  name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-job-cert-bootstrap") }}
+  name: {{ include "sdx-edge.certificateJobName" (dict "root" . "job" "bootstrap") }}
   labels:
     app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
     app.kubernetes.io/component: job-cert-bootstrap
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
-  name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-job-cert-bootstrap") }}
+  name: {{ include "sdx-edge.certificateJobName" (dict "root" . "job" "bootstrap") }}
 subjects:
   - kind: ServiceAccount
-    name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-job-cert-bootstrap") }}
+    name: {{ include "sdx-edge.certificateJobName" (dict "root" . "job" "bootstrap") }}
 {{ end }}

@@ -14,6 +14,10 @@ spec:
       app.kubernetes.io/component: prometheus
   template:
     metadata:
+{{- if .Values.tls.additional_ca }}
+      annotations:
+        checksum/public-ca: {{ include "sdx-edge.publicCa" . | sha256sum }}
+{{- end }}
       labels:
         DataClass: Low
         app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}

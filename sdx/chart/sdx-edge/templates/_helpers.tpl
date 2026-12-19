@@ -53,3 +53,21 @@ ghcr.io/bcgov/aps-devops/sdx-access-point:{{ default .Chart.AppVersion .Values.k
 {{- include "sdx-edge.fullname" . -}}
 {{- end -}}
 {{- end -}}
+
+{{/* Keep the default bundle byte-for-byte; append configured upstream roots. */}}
+{{- define "sdx-edge.publicCa" -}}
+{{- if .Values.tls.additional_ca -}}
+{{- printf "%s\n%s" (trim .Values.tls.public_ca) (trim .Values.tls.additional_ca) -}}
+{{- else -}}
+{{- .Values.tls.public_ca -}}
+{{- end -}}
+{{- end -}}
+
+{{/* New instances use per-edge certificate service accounts and permissions. */}}
+{{- define "sdx-edge.certificateJobName" -}}
+{{- if .root.Values.instanceSuffix -}}
+{{- printf "%s-cert-%s" (include "sdx-edge.fullname" .root) .job -}}
+{{- else -}}
+{{- printf "sdx-job-cert-%s" .job -}}
+{{- end -}}
+{{- end -}}

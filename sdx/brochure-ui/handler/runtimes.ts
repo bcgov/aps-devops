@@ -119,13 +119,17 @@ export async function handleRuntimes(
         operation === "remove"
       ) {
         const certificate = String(form!.get("certificate") ?? "").trim();
-        const caCerts = config.environments?.find((env) =>
+        const environmentConfig = config.environments?.find((env) =>
           env.id === environment
-        )?.signing_root_ca_pem?.trim() ?? "";
+        );
+        const caCerts = environmentConfig?.signing_root_ca_pem?.trim() ?? "";
+        const runtimeHostDomain = environmentConfig?.runtime_host_domain ??
+          "servers.sdx";
         const current = await fetchSigningKeyset(
           keysetUrl(environment),
           selectedOrg.member,
           environment,
+          runtimeHostDomain,
         );
         if (operation === "remove") {
           if (form!.get("confirm") !== "on") {
@@ -171,6 +175,7 @@ export async function handleRuntimes(
             group,
             certificate,
             caCerts,
+            runtimeHostDomain,
           );
           if (operation === "review") {
             signingResult.confirmation = plan.confirmation;
@@ -223,6 +228,8 @@ export async function handleRuntimes(
             keysetUrl(environment),
             selectedOrg.member,
             environment,
+            config.environments?.find((env) => env.id === environment)
+              ?.runtime_host_domain,
           );
           for (const group of groups) {
             signing[`${group.name}:${environment}`] = current.certificates.some(

@@ -25,6 +25,9 @@ spec:
   template:
     metadata:
       annotations:
+{{- if .Values.tls.additional_ca }}
+        checksum/public-ca: {{ include "sdx-edge.publicCa" . | sha256sum }}
+{{- end }}
         kuma.io/gateway: "enabled"
         traffic.sidecar.istio.io/includeInboundPorts: ""
       labels:

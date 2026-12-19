@@ -17,6 +17,9 @@ spec:
   template:
     metadata:
       annotations:
+{{- if .Values.tls.additional_ca }}
+        checksum/public-ca: {{ include "sdx-edge.publicCa" . | sha256sum }}
+{{- end }}
         checksum/fluentbit: {{ include "sdx-edge.fluentbitConfig" . | sha256sum }}
       labels:
         DataClass: Low

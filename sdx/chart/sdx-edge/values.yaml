@@ -5,6 +5,8 @@ instanceSuffix: ""
 # Logical runtime-group identity; defaults to the Helm release name.
 # For release pzgw-bct, use edgeId: pzgw and instanceSuffix: bct.
 edgeId: ""
+# Allow edge-terminated public routes to reach HTTP only from OpenShift ingress.
+publicHttpIngress: false
 
 hpa:
   minReplicas: 1
@@ -126,6 +128,8 @@ prom_remote_write:
     max_shards: 30
 
 tls:
+  # Additional private roots for upstream servers (never private keys).
+  additional_ca: ""
   # C=GB, O=Sectigo Limited, CN=Sectigo Public Server Authentication CA DV R36
   # C=GB, O=Sectigo Limited, CN=Sectigo Public Server Authentication Root R46
   # C=US, ST=New Jersey, L=Jersey City, O=The USERTRUST Network, CN=USERTrust RSA Certification Authority

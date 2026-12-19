@@ -19,6 +19,10 @@ spec:
       ports:
       - protocol: TCP
         port: 8443
+{{- if .Values.publicHttpIngress }}
+      - protocol: TCP
+        port: 8000
+{{- end }}
   policyTypes:
     - Ingress
 {{ end }}

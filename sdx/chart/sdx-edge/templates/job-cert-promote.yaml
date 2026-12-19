@@ -34,7 +34,7 @@ spec:
         data-plane: "{{ include "sdx-edge.fullname" . }}"
     spec:
       restartPolicy: Never
-      serviceAccountName: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-job-cert-bootstrap") }}
+      serviceAccountName: {{ include "sdx-edge.certificateJobName" (dict "root" . "job" "bootstrap") }}
       schedulerName: default-scheduler
       enableServiceLinks: true
       terminationGracePeriodSeconds: 30

@@ -102,6 +102,8 @@ export interface EnvironmentConfig {
   org_keysets_url?: string;
   /** Trusted root CA PEM used when installing organization signing certificates. */
   signing_root_ca_pem?: string;
+  /** Exact runtime DNS domain; defaults to servers.sdx for existing environments. */
+  runtime_host_domain?: string;
   /** PEM bundle containing the timestamp signing certificate and its CA chain. */
   timestamp_authority_pem?: string;
   /** JWKS source URLs published for this environment on the trust registry. */
