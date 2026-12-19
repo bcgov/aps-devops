@@ -4,16 +4,16 @@ kind: Deployment
 metadata:
   name: {{ include "sdx-edge.fullname" . }}
   labels:
-    app.kubernetes.io/name: sdx-edge
+    app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
     app.kubernetes.io/component: kong
     app.kubernetes.io/instance: "{{ include "sdx-edge.fullname" . }}"
-    runtime-group: "{{ include "sdx-edge.fullname" . }}"
+    runtime-group: "{{ include "sdx-edge.runtimeGroup" . }}"
     {{ include "sdx-edge.labels" . | nindent 4 }}
 spec:
   revisionHistoryLimit: 10
   selector:
     matchLabels:
-      app.kubernetes.io/name: sdx-edge
+      app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
       app.kubernetes.io/component: kong
       app.kubernetes.io/instance: "{{ include "sdx-edge.fullname" . }}"
   strategy:
@@ -25,14 +25,17 @@ spec:
   template:
     metadata:
       annotations:
+{{- if .Values.tls.additional_ca }}
+        checksum/public-ca: {{ include "sdx-edge.publicCa" . | sha256sum }}
+{{- end }}
         kuma.io/gateway: "enabled"
         traffic.sidecar.istio.io/includeInboundPorts: ""
       labels:
         DataClass: Medium
-        app.kubernetes.io/name: sdx-edge
+        app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
         app.kubernetes.io/component: kong
         app.kubernetes.io/instance: "{{ include "sdx-edge.fullname" . }}"
-        runtime-group: "{{ include "sdx-edge.fullname" . }}"
+        runtime-group: "{{ include "sdx-edge.runtimeGroup" . }}"
         {{ include "sdx-edge.labels" . | nindent 8 }}
     spec:
       automountServiceAccountToken: false
@@ -70,11 +73,11 @@ spec:
         imagePullPolicy: IfNotPresent
         env:
         - name: SDX_EDGE_ID
-          value: "{{ .Release.Name }}"
+          value: "{{ include "sdx-edge.edgeId" . }}"
         - name: SDX_INSTANCE
           value: {{ .Values.environment | quote }}
         - name: KONG_CLUSTER_DP_LABELS
-          value: "runtime-group:{{ include "sdx-edge.fullname" . }},endpoint:{{- .Values.route.host }},role:sdx-access-point"
+          value: "runtime-group:{{ include "sdx-edge.runtimeGroup" . }},endpoint:{{- .Values.route.host }},role:sdx-access-point"
         - name: KONG_CLUSTER_CONTROL_PLANE
           value: {{ index .Values.sdx_control_url_by_env .Values.environment | quote }}
         - name: KONG_NGINX_PROXY_SSL_VERIFY_CLIENT
@@ -186,10 +189,10 @@ spec:
             secretName: {{ include "sdx-edge.fullname" . }}-server
         - name: sdx-public-ca
           secret:
-            secretName: sdx-public-ca
+            secretName: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-public-ca") }}
         - name: sdx-edge-ca
           secret:
-            secretName: sdx-edge-ca
+            secretName: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge-ca") }}
         - name: kong-nginx-proxy-include
           secret:
             secretName: {{ include "sdx-edge.fullname" . }}-proxy-include
@@ -203,7 +206,7 @@ metadata:
   labels:
     app.kubernetes.io/name: kong
     app.kubernetes.io/instance: "{{ include "sdx-edge.fullname" . }}"
-    runtime-group: "{{ include "sdx-edge.fullname" . }}"
+    runtime-group: "{{ include "sdx-edge.runtimeGroup" . }}"
 spec:
   scaleTargetRef:
     apiVersion: apps/v1
@@ -224,7 +227,7 @@ kind: Service
 metadata:
   name: {{ include "sdx-edge.fullname" . }}
   labels:
-    app.kubernetes.io/name: sdx-edge
+    app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
     app.kubernetes.io/component: kong
     app.kubernetes.io/instance: "{{ include "sdx-edge.fullname" . }}"
     enable-metrics: "true"
@@ -240,7 +243,7 @@ spec:
     targetPort: 8443
     protocol: TCP
   selector:
-    app.kubernetes.io/name: sdx-edge
+    app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
     app.kubernetes.io/component: kong
     app.kubernetes.io/instance: "{{ include "sdx-edge.fullname" . }}"
 {{ end }}

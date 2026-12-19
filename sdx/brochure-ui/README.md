@@ -211,3 +211,15 @@ Set `privacy_zones_url` on each environment in `config.yaml` to override the JSO
 | Production | https://id.gov.bc.ca/oauth2/privacy-zones |
 | Test and other non-production environments | https://idtest.gov.bc.ca/oauth2/privacy-zones |
 | `apsdev` | https://idsit.gov.bc.ca/oauth2/privacy-zones |
+
+### Co-located development runtime identities
+
+An environment may set `runtime_host_domain: apsdev.servers.sdx` alongside its
+`signing_root_ca_pem`, `org_keysets_url` and `jwks_urls`. Organization certificate
+installation and keyset reads then expect
+`<member-class>-<member-id>.<runtime>.<environment>.apsdev.servers.sdx`.
+The configured domain is trusted server configuration, never form input.
+Member, environment and single-label runtime checks remain mandatory; default
+production hosts, additional runtime labels and wildcard runtimes are rejected
+when the development domain is configured. Unconfigured environments retain
+`servers.sdx` and existing subject-only certificate compatibility.

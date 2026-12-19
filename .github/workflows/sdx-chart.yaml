@@ -33,6 +33,7 @@ jobs:
       - name: Test Edge log forwarding
         run: |
           python3 -m pip install PyYAML==6.0.3
+          python3 sdx/chart/sdx-edge/ci/instances.py
           python3 sdx/chart/sdx-edge/ci/runtime.py
       - name: Install yq
         run: |

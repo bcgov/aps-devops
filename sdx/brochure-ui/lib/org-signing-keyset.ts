@@ -59,7 +59,16 @@ export function certificateRuntime(
   cert: X509Certificate,
   member: SigningMember,
   environment: string,
+  runtimeHostDomain = "servers.sdx",
 ): string {
+  if (
+    !/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/
+      .test(runtimeHostDomain)
+  ) {
+    throw new Error("Invalid configured runtime host domain");
+  }
+  const validRuntime = (runtime: string) =>
+    /^[a-z0-9][a-z0-9-]*$/.test(runtime);
   const prefix = `${member.memberClass}-${member.memberId}`.toLowerCase();
   const env = environment.toLowerCase();
   const names = (cert.subjectAltName ?? "").split(/,\s*/).filter((n) =>
@@ -67,18 +76,23 @@ export function certificateRuntime(
   ).map((n) => n.slice(4).toLowerCase());
   const runtimes = new Set<string>();
   for (const name of names) {
-    const suffix = `.${env}.servers.sdx`;
+    const suffix = `.${env}.${runtimeHostDomain}`;
     if (name.startsWith(`${prefix}.`) && name.endsWith(suffix)) {
       const runtime = name.slice(prefix.length + 1, -suffix.length);
-      if (runtime && !runtime.includes(".") && !runtime.includes("*")) {
+      if (validRuntime(runtime)) {
         runtimes.add(runtime);
       }
     }
     // Older organization CSRs put the environment before the member identity.
     const legacyPrefix = `${env}-${prefix}.`;
-    if (name.startsWith(legacyPrefix) && name.endsWith(".servers.sdx")) {
-      const runtime = name.slice(legacyPrefix.length, -".servers.sdx".length);
-      if (runtime && !runtime.includes(".") && !runtime.includes("*")) {
+    if (
+      name.startsWith(legacyPrefix) && name.endsWith(`.${runtimeHostDomain}`)
+    ) {
+      const runtime = name.slice(
+        legacyPrefix.length,
+        -`.${runtimeHostDomain}`.length,
+      );
+      if (validRuntime(runtime)) {
         runtimes.add(runtime);
       }
     }
@@ -94,14 +108,15 @@ export function certificateRuntime(
     if (
       cn?.toLowerCase() === member.memberId.toLowerCase() &&
       serial?.[1].toLowerCase() === env &&
-      serial[2].toLowerCase() === member.memberClass.toLowerCase()
+      serial[2].toLowerCase() === member.memberClass.toLowerCase() &&
+      validRuntime(serial[3].toLowerCase())
     ) {
       runtimes.add(serial[3].toLowerCase());
     }
   }
   if (runtimes.size !== 1) {
     throw new Error(
-      `Certificate does not identify one edge runtime for ${member.memberClass}/${member.memberId} in ${environment}. Expected DNS SAN ${prefix}.<runtime>.${env}.servers.sdx; received ${
+      `Certificate does not identify one edge runtime for ${member.memberClass}/${member.memberId} in ${environment}. Expected DNS SAN ${prefix}.<runtime>.${env}.${runtimeHostDomain}; received ${
         cert.subjectAltName || "no DNS SAN"
       }.`,
     );
@@ -117,6 +132,7 @@ export function signingKeyset(
   keys: JwkRecord[],
   member: SigningMember,
   environment: string,
+  runtimeHostDomain = "servers.sdx",
 ): SigningKeyset {
   const entries = keys.map((key) => {
     if (!key.x5c?.length) {
@@ -127,7 +143,12 @@ export function signingKeyset(
     const chain = orderCertificateChain(
       key.x5c.map((entry) => new X509Certificate(Buffer.from(entry, "base64"))),
     );
-    const runtime = certificateRuntime(chain[0], member, environment);
+    const runtime = certificateRuntime(
+      chain[0],
+      member,
+      environment,
+      runtimeHostDomain,
+    );
     return {
       runtime,
       pem: chain.map((cert) => cert.toString()).join("\n"),
@@ -148,12 +169,15 @@ export async function fetchSigningKeyset(
   url: string,
   member: SigningMember,
   environment: string,
+  runtimeHostDomain = "servers.sdx",
 ): Promise<SigningKeyset> {
   const response = await fetch(url, {
     cache: "no-store",
     signal: AbortSignal.timeout(10000),
   });
-  if (response.status === 404) return signingKeyset([], member, environment);
+  if (response.status === 404) {
+    return signingKeyset([], member, environment, runtimeHostDomain);
+  }
   if (!response.ok) {
     throw new Error(
       `Cannot read current organization signing keys (${response.status})`,
@@ -163,7 +187,7 @@ export async function fetchSigningKeyset(
   if (!Array.isArray(data.keys)) {
     throw new Error("Invalid signing key set response");
   }
-  return signingKeyset(data.keys, member, environment);
+  return signingKeyset(data.keys, member, environment, runtimeHostDomain);
 }
 
 export function certificatePayload(pems: string[], caPem: string): string[] {
@@ -182,10 +206,11 @@ export function planCertificateInstall(
   runtime: string,
   pem: string,
   caPem: string,
+  runtimeHostDomain = "servers.sdx",
 ) {
   const incoming = orderCertificateChain(certificates(pem));
   if (
-    certificateRuntime(incoming[0], member, environment) !==
+    certificateRuntime(incoming[0], member, environment, runtimeHostDomain) !==
       runtime.toLowerCase()
   ) throw new Error("The certificate belongs to a different edge runtime");
   // Existing x5c chains include the root; the pattern appends configured roots.

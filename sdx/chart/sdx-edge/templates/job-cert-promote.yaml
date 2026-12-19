@@ -12,7 +12,7 @@ kind: Job
 metadata:
   name: "{{ include "sdx-edge.fullname" . }}-promote-{{ .Values.rotation.nonce | default "1" }}"
   labels:
-    app.kubernetes.io/name: sdx-edge
+    app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
     app.kubernetes.io/component: job-cert-promote
     app.kubernetes.io/instance: "{{ include "sdx-edge.fullname" . }}"
     data-plane: "{{ include "sdx-edge.fullname" . }}"
@@ -28,13 +28,13 @@ spec:
     metadata:
       labels:
         DataClass: Low
-        app.kubernetes.io/name: sdx-edge
+        app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
         app.kubernetes.io/component: job-cert-promote
         app.kubernetes.io/instance: "{{ include "sdx-edge.fullname" . }}"
         data-plane: "{{ include "sdx-edge.fullname" . }}"
     spec:
       restartPolicy: Never
-      serviceAccountName: sdx-job-cert-bootstrap
+      serviceAccountName: {{ include "sdx-edge.certificateJobName" (dict "root" . "job" "bootstrap") }}
       schedulerName: default-scheduler
       enableServiceLinks: true
       terminationGracePeriodSeconds: 30

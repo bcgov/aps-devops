@@ -2,21 +2,25 @@
 kind: StatefulSet
 apiVersion: apps/v1
 metadata:
-  name: sdx-prometheus-server
+  name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-prometheus-server") }}
   labels:
-    app.kubernetes.io/name: sdx-edge
+    app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
     app.kubernetes.io/component: prometheus
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app.kubernetes.io/name: sdx-edge
+      app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
       app.kubernetes.io/component: prometheus
   template:
     metadata:
+{{- if .Values.tls.additional_ca }}
+      annotations:
+        checksum/public-ca: {{ include "sdx-edge.publicCa" . | sha256sum }}
+{{- end }}
       labels:
         DataClass: Low
-        app.kubernetes.io/name: sdx-edge
+        app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
         app.kubernetes.io/component: prometheus
     spec:
       restartPolicy: Always
@@ -37,7 +41,7 @@ spec:
                       - server
               topologyKey: kubernetes.io/hostname
       terminationGracePeriodSeconds: 300
-      serviceAccountName: sdx-prometheus
+      serviceAccountName: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-prometheus") }}
       automountServiceAccountToken: true
       securityContext: {}
         # runAsNonRoot: true
@@ -102,7 +106,7 @@ spec:
       volumes:
         - name: config-volume
           configMap:
-            name: sdx-prometheus-server
+            name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-prometheus-server") }}
             defaultMode: 420
         - name: storage-volume
           emptyDir: {}
@@ -112,7 +116,7 @@ spec:
             secretName: {{ include "sdx-edge.fullname" . }}-client
         - name: sdx-ca
           secret:
-            secretName: sdx-public-ca
+            secretName: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-public-ca") }}
         {{- end }}
       dnsPolicy: ClusterFirst
   podManagementPolicy: OrderedReady
@@ -128,9 +132,9 @@ spec:
 kind: ConfigMap
 apiVersion: v1
 metadata:
-  name: sdx-prometheus-server
+  name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-prometheus-server") }}
   labels:
-    app.kubernetes.io/name: sdx-edge
+    app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
     app.kubernetes.io/component: prometheus
 data:
   alerting_rules.yml: |
@@ -180,7 +184,7 @@ data:
         role: pod
         selectors:
         - field: status.phase=Running
-          label: app.kubernetes.io/name=sdx-edge
+          label: app.kubernetes.io/name={{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
           role: pod
       metrics_path: /metrics
       relabel_configs:
@@ -204,7 +208,7 @@ data:
         role: pod
         selectors:
         - field: status.phase=Running
-          label: app.kubernetes.io/name=fluentbit
+          label: {{ if .Values.instanceSuffix }}app.kubernetes.io/name={{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }},app.kubernetes.io/component=fluentbit{{ else }}app.kubernetes.io/name=fluentbit{{ end }}
           role: pod
       metrics_path: /metrics
       relabel_configs:
@@ -224,9 +228,9 @@ data:
 kind: Service
 apiVersion: v1
 metadata:
-  name: sdx-prometheus-server
+  name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-prometheus-server") }}
   labels:
-    app.kubernetes.io/name: sdx-edge
+    app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
     app.kubernetes.io/component: prometheus
 spec:
   ports:
@@ -241,23 +245,23 @@ spec:
   type: ClusterIP
   sessionAffinity: None
   selector:
-    app.kubernetes.io/name: sdx-edge
+    app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
     app.kubernetes.io/component: prometheus
 ---
 kind: ServiceAccount
 apiVersion: v1
 metadata:
-  name: sdx-prometheus
+  name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-prometheus") }}
   labels:
-    app.kubernetes.io/name: sdx-edge
+    app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
     app.kubernetes.io/component: prometheus
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-  name: sdx-prometheus
+  name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-prometheus") }}
   labels:
-    app.kubernetes.io/name: sdx-edge
+    app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
     app.kubernetes.io/component: prometheus
 rules:
   - verbs:
@@ -273,15 +277,15 @@ rules:
 kind: RoleBinding
 apiVersion: rbac.authorization.k8s.io/v1
 metadata:
-  name: sdx-prometheus
+  name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-prometheus") }}
   labels:
-    app.kubernetes.io/name: sdx-edge
+    app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
     app.kubernetes.io/component: prometheus
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
-  name: sdx-prometheus
+  name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-prometheus") }}
 subjects:
   - kind: ServiceAccount
-    name: sdx-prometheus
+    name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-prometheus") }}
 {{ end }}

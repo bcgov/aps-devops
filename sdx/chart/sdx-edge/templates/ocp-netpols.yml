@@ -8,7 +8,7 @@ metadata:
 spec:
   podSelector:
     matchLabels:
-      app.kubernetes.io/name: sdx-edge
+      app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
       app.kubernetes.io/component: kong
       app.kubernetes.io/instance: "{{ include "sdx-edge.fullname" . }}"
   ingress:
@@ -19,6 +19,10 @@ spec:
       ports:
       - protocol: TCP
         port: 8443
+{{- if .Values.publicHttpIngress }}
+      - protocol: TCP
+        port: 8000
+{{- end }}
   policyTypes:
     - Ingress
 {{ end }}
@@ -28,17 +32,17 @@ spec:
 kind: NetworkPolicy
 apiVersion: networking.k8s.io/v1
 metadata:
-  name: sdx-edge-to-fluentbit
+  name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge-to-fluentbit") }}
 spec:
   podSelector:
     matchLabels:
-      app.kubernetes.io/name: sdx-edge
+      app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
       app.kubernetes.io/component: fluentbit
   ingress:
     - from:
         - podSelector:
             matchLabels:
-              app.kubernetes.io/name: sdx-edge
+              app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
   policyTypes:
     - Ingress
 {{ end }}
@@ -48,11 +52,11 @@ spec:
 kind: NetworkPolicy
 apiVersion: networking.k8s.io/v1
 metadata:
-  name: sdx-ingress-prometheus
+  name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-ingress-prometheus") }}
 spec:
   podSelector:
     matchLabels:
-      app.kubernetes.io/name: sdx-edge
+      app.kubernetes.io/name: {{ include "sdx-edge.sharedName" (dict "root" . "name" "sdx-edge") }}
       app.kubernetes.io/component: prometheus
   ingress:
     - from:

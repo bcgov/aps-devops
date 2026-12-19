@@ -2,6 +2,7 @@ import { X509Certificate } from "node:crypto";
 import { Buffer } from "node:buffer";
 import {
   certificatePayload,
+  certificateRuntime,
   certificatesWithoutRuntime,
   fetchSigningKeyset,
   planCertificateInstall,
@@ -301,3 +302,84 @@ Deno.test("recognizes issued certificate identity in subject when CA omits DNS S
     planCertificateInstall(current, member, environment, "another", pem, root)
   );
 });
+
+for (const env of ["bct", "bc"]) {
+  Deno.test(`installs and reads ${env} organization certificates using the configured development domain`, async () => {
+    const domain = "apsdev.servers.sdx";
+    const pem = fixture(`dev-${env}`);
+    const cert = new X509Certificate(pem);
+    const current = signingKeyset([], member, env, domain);
+    const plan = planCertificateInstall(
+      current,
+      member,
+      env,
+      "pzgw",
+      pem,
+      root,
+      domain,
+    );
+    assert(plan.certificatePem.length === 1, "Certificate was not retained");
+    const keys = [{
+      kty: "EC",
+      x5c: [Buffer.from(new Uint8Array(cert.raw)).toString("base64")],
+    }];
+    const originalFetch = globalThis.fetch;
+    try {
+      globalThis.fetch = (() =>
+        Promise.resolve(Response.json({ keys }))) as typeof fetch;
+      const registered = await fetchSigningKeyset(
+        "https://registry.example",
+        member,
+        env,
+        domain,
+      );
+      assert(
+        registered.certificates[0].runtime === "pzgw",
+        "Registered runtime was not recognized",
+      );
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+    rejects(() => signingKeyset(keys, member, env));
+    rejects(() =>
+      planCertificateInstall(
+        current,
+        member,
+        env === "bc" ? "bct" : "bc",
+        "pzgw",
+        pem,
+        root,
+        domain,
+      )
+    );
+    rejects(() =>
+      planCertificateInstall(
+        current,
+        { memberClass: "MIN", memberId: "OTHER" },
+        env,
+        "pzgw",
+        pem,
+        root,
+        domain,
+      )
+    );
+    rejects(() =>
+      planCertificateInstall(current, member, env, "share0", pem, root, domain)
+    );
+    for (
+      const name of [
+        `min-tec.pzgw.${env}.servers.sdx`,
+        `min-tec.pzgw.extra.${env}.apsdev.servers.sdx`,
+        `min-tec.*.${env}.apsdev.servers.sdx`,
+        `min-tec.pzgw.${env}.apsdev.servers.sdx.attacker.example`,
+      ]
+    ) {
+      const candidate = {
+        subjectAltName: `DNS:${name}`,
+        subject: "CN=TEC",
+      } as X509Certificate;
+      rejects(() => certificateRuntime(candidate, member, env, domain));
+    }
+    rejects(() => certificateRuntime(cert, member, env, "*.servers.sdx"));
+  });
+}
