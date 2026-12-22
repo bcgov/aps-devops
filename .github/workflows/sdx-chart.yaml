@@ -30,6 +30,13 @@ jobs:
           helm template release-check sdx/chart/sdx-edge --set use_openshift_resources=false > /dev/null
           helm template release-check sdx/chart/sdx-edge --set-string kong.imageDigest=sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa > digest-render.yaml
           test "$(grep -c 'image:.*sdx-access-point@sha256:aaaaaaaa' digest-render.yaml)" = 2
+      - name: Check Edge bootstrap and staged rotation use P-384
+        run: |
+          for staged in false true; do
+            helm template edge sdx/chart/sdx-edge -s templates/job-cert-bootstrap.yaml \
+              --set-string bootstrap.tls.token=test --set bootstrap.stageSecret="$staged" > bootstrap.yaml
+            grep -Fq -- '--kty EC --curve P-384' bootstrap.yaml
+          done
       - name: Test Edge log forwarding
         run: |
           python3 -m pip install PyYAML==6.0.3
