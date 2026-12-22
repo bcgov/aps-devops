@@ -12,6 +12,7 @@
     "npm:@types/node@*": "22.5.4",
     "npm:@types/react-dom@18.3.7": "18.3.7_@types+react@18.3.31",
     "npm:@types/react@18.3.31": "18.3.31",
+    "npm:chart.js@4.6.3": "4.6.3",
     "npm:esbuild@0.24.2": "0.24.2",
     "npm:marked@12": "12.0.2",
     "npm:oauth4webapi@^2.17.0": "2.17.0",
@@ -255,6 +256,9 @@
         "@swc/helpers"
       ]
     },
+    "@kurkle/color@0.6.6": {
+      "integrity": "sha512-Bd1NjGyoe27ExXRIBu13YymFP6k/wFxpUkX97Z3RlofLFV43nECB2G8vETZzcZzz2Ct2oRzwYElX65lxyi5UNg=="
+    },
     "@react-aria/datepicker@3.17.1_react@18.3.1_react-dom@18.3.1__react@18.3.1": {
       "integrity": "sha512-+uK1jki+iRMsbaqFBfCnBNFPQHJZLgKl7tniK7CjC2pJeWWS+ZMBo4J/yKZihq+IkKv5UKV2R5gotk6iJuBusw==",
       "dependencies": [
@@ -324,6 +328,12 @@
     },
     "bluebird@3.7.2": {
       "integrity": "sha512-XpNj6GDQzdfW+r2Wnn7xiSAd7TM3jzkxGXBGTtWKuSXv1xUV+azxAm8jdWZN06QTQk+2N2XB9jRDkvbmQmcRtg=="
+    },
+    "chart.js@4.6.3": {
+      "integrity": "sha512-KbF9XJ3USE/eqhh5yNJh5fNIu/yDtVabYaNk2SueG86wpmN4XPAp+EAiOsTMQWdvnhUEDfvqd3RJuM37cWEKXg==",
+      "dependencies": [
+        "@kurkle/color"
+      ]
     },
     "client-only@0.0.1": {
       "integrity": "sha512-IV3Ou0jSMzZrd3pZ48nLkT9DA7Ag1pnPzaiQhpW7c3RbcqqzvzzVu+L8gfqMp/8IM2MQtSiqaCxrrcfu8I8rMA=="

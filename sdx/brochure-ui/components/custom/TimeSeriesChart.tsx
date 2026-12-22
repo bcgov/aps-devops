@@ -1,5 +1,4 @@
-export const CHART_JS_URL =
-  "https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js";
+export const CHART_JS_URL = "/public/js/chart.js";
 
 export interface MetricSeries {
   metric: Record<string, string>;
