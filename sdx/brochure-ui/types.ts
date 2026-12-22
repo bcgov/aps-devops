@@ -118,8 +118,8 @@ export interface SiteConfig {
   support_url: string;
   /** Connection request entry points available in this deployment. */
   connections?: ConnectionRequestConfig;
-  /** Overrides the default "Secure Data Exchange" header banner title for
-   * this deployment (e.g. "SDX Playground" for dev/test/local). */
+  /** Overrides the default "Peer-to-Peer (P2P)" header banner title for
+   * this deployment (e.g. "P2P Playground" for dev/test/local). */
   bannerTitle?: string;
   /** Ordered list of SDX environments to surface in the UI. */
   environments?: EnvironmentConfig[];

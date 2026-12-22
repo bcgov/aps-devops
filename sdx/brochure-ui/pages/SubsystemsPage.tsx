@@ -20,7 +20,7 @@ export function SubsystemsPage({ subsystems, serviceCounts, query, config: _conf
       <div className="bg-bc-blue text-ink-invert">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
           <h1 className="text-3xl font-bold mb-2">Subsystems</h1>
-          <p className="text-ink-invert-secondary">Browse and search all subsystems in the Secure Data Exchange</p>
+          <p className="text-ink-invert-secondary">Browse and search all subsystems in P2P</p>
         </div>
       </div>
       <div className="h-1 bg-bc-gold" />

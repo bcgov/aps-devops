@@ -126,7 +126,7 @@ export function ConnectionAgreement({
         </h2>
         {connection.id && (
           <p className="mt-1 break-words text-sm text-ink-secondary">
-            SDX Connection ID {connection.id}
+            P2P Connection ID {connection.id}
           </p>
         )}
       </header>

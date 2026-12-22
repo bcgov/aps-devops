@@ -47,7 +47,7 @@ export function Nav({
   user,
   authEnabled,
   hideMainNav,
-  bannerTitle = "Secure Data Exchange",
+  bannerTitle = "Peer-to-Peer (P2P)",
   bannerHref = "/",
 }: NavProps) {
   const displayName =

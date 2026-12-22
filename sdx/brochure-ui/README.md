@@ -1,4 +1,4 @@
-# SDX Brochure
+# P2P Brochure
 
 ## AI Prompt
 
@@ -19,7 +19,7 @@
 - on the home page, can you find a nice background image that represents a secure data exchange
 - Subsystems will come from https://api-gov-bc-ca.dev.api.gov.bc.ca/ds/api/sdx/v1/catalog/subsystems
 - Organizations come from https://api-gov-bc-ca.dev.api.gov.bc.ca/ds/api/sdx/v1/catalog/organizations
-- Instructions and Support can just be a link to https://developer.gov.bc.ca/docs/default/component/aps-infra-platform-docs/concepts/secure-data-exchange/
+- Instructions and Support can just be a link to https://developer.gov.bc.ca/docs/default/component/peer-to-peer-techdocs/
 - Add a drill-down Organization detail page that mimics https://liityntakatalogi.suomi.fi/en_GB/organization/arek-oy
 - Add a drill-down Subsystem detail page that mimics https://liityntakatalogi.suomi.fi/en_GB/dataset/prodpensionprovider
 - Use Services from https://api-gov-bc-ca.dev.api.gov.bc.ca/ds/api/sdx/v1/catalog/services to provide the details about what services are available by a subsystem
@@ -34,7 +34,7 @@
 - add a selectable "refresh interval" (Off, 10s, 30s)
 - after the refresh it resets to off -fix it so that stays on the setting before page refreshes
 - for the services detail on the subsystem, there is a `"specVersion": "asyncapi=3.1.0"` property that can have a value of "openapi=xxx" or "asyncapi=xxx". Use this information to show whether it is an OpenAPI or AsyncAPI spec (and what version). And then provide the operations in a way that makes sense in a subscriber/producer model
-- Create a new Trust page that gets the data from a JWKS registry (https://sdx.gov.bc.ca/.well-known/jwks.json) and outputs nice information about each JWK record. If the record has an x5c then display each cert in the chain, showing key data and show its validity.
+- Create a new Trust page that gets the data from a JWKS registry (https://p2p.api.gov.bc.ca/.well-known/jwks.json) and outputs nice information about each JWK record. If the record has an x5c then display each cert in the chain, showing key data and show its validity.
 - update the org details page so that the "subsystem" card has an indication of whether it is a  
   "client only" vs has related services.
 
@@ -57,7 +57,7 @@ Use the following as sources:
 - add to the activity log detail a "verification" - which will show various verification statuses (perhaps with a "security shield checkmark/cross")
   - put the display in its own component, and the logic in the lib folder
   - the verification will use the request/response header "X-Edge-Token" and "X-Entity-Sig"
-  - "X-Entity-Sig" will use https://sdx.gov.bc.ca/keysets/sdx.org.min.citz/.well-known/jwks.json; the "sdx.org.min.citz" can be derived from the "X-Client-ID" in the case of it being in the request header, and service id if in response header. The Entity-Sig uses the signature of the X-Edge-Token JWT signature segment (3). Show an indication of result.
+  - "X-Entity-Sig" will use https://p2p.api.gov.bc.ca/keysets/sdx.org.min.citz/.well-known/jwks.json; the "sdx.org.min.citz" can be derived from the "X-Client-ID" in the case of it being in the request header, and service id if in response header. The Entity-Sig uses the signature of the X-Edge-Token JWT signature segment (3). Show an indication of result.
   - X-Edge-Token can be checked by looking in the token for the jwks_url and using that to validate the token using one of the public keys. Show an indication of result.
 - for x-edge-token verification, use the "jwks_uri" instead. For the X-Entity-Sig, map the  
   `client:LAB.MIN.CITZ.SDG-FE` with the format `client:<env>.<memberclass>.<memberid>.<subsystem>`,  

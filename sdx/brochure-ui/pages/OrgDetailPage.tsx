@@ -123,11 +123,11 @@ export function OrgDetailPage({ org, publicBody, publicBodyType, publicBodyError
           </h2>
           <dl className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="bg-white rounded-lg border border-border px-4 py-3">
-              <dt className="text-xs text-ink-secondary mb-1">SDX Member Class</dt>
+              <dt className="text-xs text-ink-secondary mb-1">P2P Member Class</dt>
               <dd className="font-mono font-semibold text-ink">{org.member.memberClass}</dd>
             </div>
             <div className="bg-white rounded-lg border border-border px-4 py-3">
-              <dt className="text-xs text-ink-secondary mb-1">SDX Member ID</dt>
+              <dt className="text-xs text-ink-secondary mb-1">P2P Member ID</dt>
               <dd className="font-mono font-semibold text-ink">{org.member.memberId}</dd>
             </div>
             <div className="bg-white rounded-lg border border-border px-4 py-3">
@@ -236,7 +236,7 @@ export function OrgDetailPage({ org, publicBody, publicBodyType, publicBodyError
       <TrustKeysets
         keysets={orgKeys}
         verifyOrg={org.name}
-        description="Public keys published for this organization member in the SDX JWKS registry, by environment."
+        description="Public keys published for this organization member in the P2P JWKS registry, by environment."
       />
     </Layout>
   );

@@ -579,7 +579,7 @@ function submittedByLabel(policyVersion?: string): {
   if (!policyVersion) return null;
   if (policyVersion === "SDX.R0.00")
     return {
-      label: "SDX",
+      label: "P2P",
       cls: "bg-surface-blue-tint text-bc-blue border-border",
     };
   if (policyVersion === "SDX.R1.00")

@@ -1,5 +1,5 @@
 import { Layout } from "../components/Layout.tsx";
-import { SDX_DOCS_URL } from "../lib/links.ts";
+import { P2P_DOCS_URL } from "../lib/links.ts";
 import type { SessionUser } from "../lib/auth.ts";
 
 interface AboutPageProps {
@@ -23,7 +23,7 @@ export function AboutPage({ currentPath, user }: AboutPageProps) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 text-ink leading-relaxed">
         <p className="mb-8">
           The SDX Catalogue helps you find services and organizations
-          participating in Secure Data Exchange (SDX). You can browse the
+          participating in Peer-to-Peer (P2P). You can browse the
           catalogue without logging in.
         </p>
 
@@ -34,7 +34,7 @@ export function AboutPage({ currentPath, user }: AboutPageProps) {
           <li>
             <a href="/subsystems" className={inlineLink}>Subsystems</a>
             : systems within participating organizations that provide or use
-            services through SDX. Browse them to see what is registered in the
+            services through P2P. Browse them to see what is registered in the
             catalogue.
           </li>
           <li>
@@ -45,7 +45,7 @@ export function AboutPage({ currentPath, user }: AboutPageProps) {
           <li>
             <a href="/trust" className={inlineLink}>Trust Services</a>
             : view members' public keys and signing certificates in the trust
-            registry. These are used to verify signatures on SDX tokens and
+            registry. These are used to verify signatures on P2P tokens and
             messages.
           </li>
         </ul>
@@ -53,22 +53,22 @@ export function AboutPage({ currentPath, user }: AboutPageProps) {
         <p className="mb-8">
           People with access can log in to{" "}
           <a href="/console" className={inlineLink}>Member Console</a> to view
-          information about their organization's SDX systems and services and
+          information about their organization's P2P systems and services and
           manage connection requests, depending on their permissions.
         </p>
 
-        <h2 className="text-xl font-bold text-bc-blue mb-4">New to SDX?</h2>
+        <h2 className="text-xl font-bold text-bc-blue mb-4">New to P2P?</h2>
         <p className="mb-8">
           The{" "}
           <a
-            href={SDX_DOCS_URL}
+            href={P2P_DOCS_URL}
             target="_blank"
             rel="noopener noreferrer"
             className={inlineLink}
           >
-            SDX documentation
+            P2P documentation
           </a>{" "}
-          explains how SDX works, how organizations get started and where to
+          explains how P2P works, how organizations get started and where to
           find technical guides.
         </p>
 
