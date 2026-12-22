@@ -55,6 +55,7 @@ spec:
                 export PATH=$PATH:/tmp
 
                 step certificate create \
+                  --kty EC --curve P-384 \
                   --no-password --insecure \
                   --san ${CN} --san ${IP} \
                   --csr ${CN} tls.csr tls.key

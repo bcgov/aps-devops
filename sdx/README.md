@@ -108,6 +108,13 @@ The following values must be set during installation:
 
 #### Runtime-group key rotation
 
+Initial bootstrap and staged rotation generate P-384 keys. Upgrading the
+chart or renewing a certificate keeps the current key. To move an existing
+P-256 runtime to P-384, use the staged rotation below. Deploy ES384 support
+first and coordinate promotion with the route configuration change from
+ES256/sha256 to ES384/sha384 for the new key. During overlap, select the
+algorithm for the mounted key explicitly when reapplying routes.
+
 Private-key generation and Kong restart are separate Helm steps so the new
 public key can be published before the data plane starts signing with it.
 
