@@ -15,14 +15,14 @@ export function AboutPage({ currentPath, user }: AboutPageProps) {
     <Layout title="About" currentPath={currentPath} user={user}>
       <div className="bg-bc-blue text-ink-invert">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
-          <h1 className="text-3xl font-bold">About the SDX Catalogue</h1>
+          <h1 className="text-3xl font-bold">About the P2P Catalogue</h1>
         </div>
       </div>
       <div className="h-1 bg-bc-gold" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 text-ink leading-relaxed">
         <p className="mb-8">
-          The SDX Catalogue helps you find services and organizations
+          The P2P Catalogue helps you find services and organizations
           participating in Peer-to-Peer (P2P). You can browse the
           catalogue without logging in.
         </p>
@@ -39,8 +39,8 @@ export function AboutPage({ currentPath, user }: AboutPageProps) {
           </li>
           <li>
             <a href="/organizations" className={inlineLink}>Organizations</a>
-            : organizations participating in the B.C. Government Secure Data
-            Exchange as service providers, service users, or both.
+            : organizations participating in the B.C. Government Peer-to-Peer
+            service as providers, users, or both.
           </li>
           <li>
             <a href="/trust" className={inlineLink}>Trust Services</a>

@@ -123,7 +123,7 @@ connections:
   r1RequestUrl: "https://sso-requests.example.gov.bc.ca/"
 ```
 
-Direct R0 requests remain available through the SDX API for tools such as Restish;
+Direct R0 requests remain available through the P2P API for tools such as Restish;
 they are not exposed in this UI.
 
 ## Live catalogue reads

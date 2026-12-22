@@ -1,4 +1,4 @@
-# Production image for the SDX Brochure UI (Deno + React SSR)
+# Production image for the P2P Brochure UI (Deno + React SSR)
 
 # Build-time assets: the client bundle and BC Sans. Both are the same on
 # every architecture, so this stage runs once on the build host's own

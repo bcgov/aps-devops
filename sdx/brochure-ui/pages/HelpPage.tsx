@@ -22,7 +22,7 @@ export function HelpPage({ currentPath, user }: HelpPageProps) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
           <h1 className="text-3xl font-bold mb-2">Help</h1>
           <p className="text-ink-invert-secondary">
-            Find information about the SDX Catalogue or get help with P2P.
+            Find information about the P2P Catalogue or get help with P2P.
           </p>
         </div>
       </div>
@@ -34,7 +34,7 @@ export function HelpPage({ currentPath, user }: HelpPageProps) {
         </h2>
         <p className="mb-8">
           The{" "}
-          <a href="/about" className={inlineLink}>About the SDX Catalogue</a>{" "}
+          <a href="/about" className={inlineLink}>About the P2P Catalogue</a>{" "}
           page explains what you can find here, including subsystems,
           organizations and trust services.
         </p>

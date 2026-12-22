@@ -33,7 +33,7 @@ export function Layout({
           name="viewport"
           content="width=device-width, initial-scale=1.0"
         />
-        <title>{`${title} | BC SDX Catalogue`}</title>
+        <title>{`${title} | BC P2P Catalogue`}</title>
         {/* BC Sans font (required by the B.C. Design System) and the
             official B.C. Design Tokens (@bcgov/design-tokens), vendored as
             plain CSS custom properties in public/css/design-tokens.css. */}

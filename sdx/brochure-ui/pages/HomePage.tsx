@@ -62,7 +62,7 @@ export function HomePage({ subsystems, organizations, services, config, currentP
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="bg-white rounded-lg border border-border shadow-sm p-5 hover:shadow-md hover:border-border-medium transition-all">
               <h2 className="text-xl font-bold text-bc-blue mb-3">
-                About the SDX Catalogue
+                About the P2P Catalogue
               </h2>
               <p className="text-ink leading-relaxed mb-4">
                 Learn what you can find in the catalogue, including subsystems,

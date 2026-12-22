@@ -1,4 +1,3 @@
-import { redirectLegacyHost } from "./lib/catalogue.ts";
 import { getCurrentUser } from "./lib/auth.ts";
 import { redirectStrayConnectionAction } from "./lib/auth-redirect.ts";
 import { ensureFonts } from "./lib/fonts.ts";
@@ -56,8 +55,6 @@ Deno.serve(
   { port: PORT, onError: handleRequestError },
   async (req: Request) => {
     const url = new URL(req.url);
-    const redirect = redirectLegacyHost(url);
-    if (redirect) return redirect;
     const path = url.pathname;
 
     if (path.startsWith("/public/")) {
