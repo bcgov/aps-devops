@@ -7,12 +7,21 @@ function displayName(text: string): string {
 }
 
 export function catalogueConfig(config: SiteConfig): SiteConfig {
-  const { site, bannerTitle } = config;
+  const { site } = config;
+  // Support existing development configs until they set bannerMessage directly.
+  const bannerTitle = config.bannerTitle?.replace(
+    /\s*\(Development Only\)\s*$/i,
+    "",
+  );
+  const legacyNotice = bannerTitle !== config.bannerTitle
+    ? "For internal development only."
+    : undefined;
   return {
     ...config,
     bannerTitle: bannerTitle === "Secure Data Exchange"
       ? "Peer-to-Peer (P2P)"
       : bannerTitle && displayName(bannerTitle),
+    bannerMessage: (config.bannerMessage ?? legacyNotice)?.trim() || undefined,
     site: {
       ...site,
       title: displayName(site.title),

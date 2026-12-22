@@ -83,6 +83,19 @@ deno task build:client
 deno run --allow-net --allow-read --allow-env --allow-write main.ts
 ```
 
+### Optional deployment notice
+
+Set `bannerMessage` in the site YAML to show a narrow gold strip between the
+header and navigation. Omit it to hide the strip.
+
+```yaml
+bannerTitle: API Programme Services P2P
+bannerMessage: For internal development only.
+```
+
+Existing titles ending in `(Development Only)` automatically move the notice
+into the strip. Set `bannerMessage: ""` to suppress it.
+
 ### Tests
 
 From this directory, use Deno 2.8.0 to run the same checks as CI:

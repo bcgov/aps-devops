@@ -1,6 +1,8 @@
 import { strict as assert } from "node:assert";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { Nav } from "../components/Nav.tsx";
+import { AppChrome } from "../client/AppChrome.tsx";
 import { HomePage } from "../pages/HomePage.tsx";
 import { catalogueConfig } from "./catalogue.ts";
 import { handleAbout } from "../handler/about.ts";
@@ -61,8 +63,9 @@ Deno.test("Home uses P2P branding for custom deployment copy and the About link"
   });
   assert.equal(
     config.bannerTitle,
-    "API Programme Services P2P (Development Only)",
+    "API Programme Services P2P",
   );
+  assert.equal(config.bannerMessage, "For internal development only.");
   const html = renderToStaticMarkup(React.createElement(HomePage, {
     config,
     currentPath: "/",
@@ -74,4 +77,36 @@ Deno.test("Home uses P2P branding for custom deployment copy and the About link"
   assert.match(html, /Browse P2P services/);
   assert.match(html, /About the P2P Catalogue/);
   assert.doesNotMatch(html, /\bSDX\b|Secure\s+Data\s+Exchange/);
+});
+
+Deno.test("optional notice appears between header and navigation before and after client mount", () => {
+  const base = {
+    site: { title: "P2P", description: "", subtitle: "" },
+    support_url: "",
+  };
+  for (const message of [undefined, "   ", "  Test environment  "]) {
+    const { bannerMessage } = catalogueConfig({
+      ...base,
+      bannerMessage: message,
+    });
+    const server = renderToStaticMarkup(React.createElement(Nav, {
+      currentPath: "/",
+      bannerMessage,
+    }));
+    const props = JSON.parse(
+      server.match(/data-bcds-props="([^"]+)"/)![1].replaceAll("&quot;", '"'),
+    );
+    const client = renderToStaticMarkup(React.createElement(AppChrome, props));
+    for (const html of [server, client]) {
+      if (message?.trim()) {
+        assert.ok(
+          html.includes(
+            '</header><div class="sdx-banner-message">Test environment</div><nav',
+          ),
+        );
+      } else {
+        assert.ok(html.includes("</header><nav"));
+      }
+    }
+  }
 });
