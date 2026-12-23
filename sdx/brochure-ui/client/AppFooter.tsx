@@ -5,7 +5,7 @@
 // imports here).
 import { Footer, FooterLinks } from "@bcgov/design-system-react-components";
 
-const LINKS = [
+const links = (docsUrl: string) => [
   <a href="https://www.gov.bc.ca/gov/content/home" target="_blank" rel="noopener noreferrer">
     Home
   </a>,
@@ -34,7 +34,7 @@ const LINKS = [
     Accessibility
   </a>,
   <a
-    href="https://developer.gov.bc.ca/docs/default/component/aps-infra-platform-docs/concepts/secure-data-exchange/"
+    href={docsUrl}
     target="_blank"
     rel="noopener noreferrer"
   >
@@ -44,13 +44,13 @@ const LINKS = [
 
 // buildLabel comes from the server (lib/build-info.ts) through the island's
 // data-bcds-props, since this bundle can't read the server's env.
-export function AppFooter({ buildLabel }: { buildLabel?: string }) {
+export function AppFooter({ buildLabel, docsUrl }: { buildLabel?: string; docsUrl: string }) {
   return (
     <Footer
       contact={
         <div>
           <p style={{ fontWeight: 700, margin: 0 }}>
-            BC Government Secure Data Exchange
+            BC Government Peer-to-Peer (P2P)
           </p>
           <p style={{ margin: 0 }}>API Program Services · Connected Services BC</p>
           {buildLabel && (
@@ -63,7 +63,7 @@ export function AppFooter({ buildLabel }: { buildLabel?: string }) {
           )}
         </div>
       }
-      links={<FooterLinks title="More info" links={LINKS} />}
+      links={<FooterLinks title="More info" links={links(docsUrl)} />}
     />
   );
 }

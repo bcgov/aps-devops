@@ -13,6 +13,7 @@ interface ConsolePageLink {
 export interface AppChromeProps {
   currentPath: string;
   bannerTitle: string;
+  bannerMessage?: string;
   bannerHref: string;
   helpUrl: string;
   hideMainNav?: boolean;
@@ -47,6 +48,7 @@ function Chevron() {
 export function AppChrome({
   currentPath,
   bannerTitle,
+  bannerMessage,
   bannerHref,
   helpUrl,
   hideMainNav,
@@ -112,6 +114,7 @@ export function AppChrome({
           )}
         </div>
       </header>
+      {bannerMessage && <div className="sdx-banner-message">{bannerMessage}</div>}
       {!hideMainNav && (
         <nav id="sdx-main-menu" className="sdx-main-nav" aria-label="Main navigation">
           <div className="sdx-main-nav-inner">

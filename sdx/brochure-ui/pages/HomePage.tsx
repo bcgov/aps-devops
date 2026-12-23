@@ -2,7 +2,7 @@ import { Layout } from "../components/Layout.tsx";
 import { Btn } from "../components/Btn.tsx";
 import { StatCard } from "../components/custom/StatCard.tsx";
 import { SubsystemCard } from "../components/custom/SubsystemCard.tsx";
-import { SDX_DOCS_URL } from "../lib/links.ts";
+import { P2P_DOCS_URL } from "../lib/links.ts";
 import type { Subsystem, Organization, Service, SiteConfig } from "../types.ts";
 import type { SessionUser } from "../lib/auth.ts";
 
@@ -62,7 +62,7 @@ export function HomePage({ subsystems, organizations, services, config, currentP
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="bg-white rounded-lg border border-border shadow-sm p-5 hover:shadow-md hover:border-border-medium transition-all">
               <h2 className="text-xl font-bold text-bc-blue mb-3">
-                About the SDX Catalogue
+                About the P2P Catalogue
               </h2>
               <p className="text-ink leading-relaxed mb-4">
                 Learn what you can find in the catalogue, including subsystems,
@@ -78,19 +78,19 @@ export function HomePage({ subsystems, organizations, services, config, currentP
             </div>
             <div className="bg-white rounded-lg border border-border shadow-sm p-5 hover:shadow-md hover:border-border-medium transition-all">
               <h2 className="text-xl font-bold text-bc-blue mb-3">
-                Learn about SDX
+                Learn about P2P
               </h2>
               <p className="text-ink leading-relaxed mb-4">
-                Learn how SDX works, how organizations get started and where to
+                Learn how P2P works, how organizations get started and where to
                 find technical guides.
               </p>
               <a
-                href={SDX_DOCS_URL}
+                href={P2P_DOCS_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 text-bc-blue font-semibold hover:underline rounded-sm"
               >
-                Read the SDX documentation
+                Read the P2P documentation
                 <span aria-hidden="true">↗</span>
               </a>
             </div>
@@ -148,7 +148,7 @@ export function HomePage({ subsystems, organizations, services, config, currentP
             </a>
           </div>
           <p className="text-ink mb-6">
-            {organizations.length} organizations participate in the BC Government Secure Data Exchange,
+            {organizations.length} organizations participate in BC Government P2P,
             including ministries, divisions, and authorized service providers.
           </p>
           <a

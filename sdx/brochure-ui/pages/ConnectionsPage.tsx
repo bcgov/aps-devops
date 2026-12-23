@@ -175,6 +175,10 @@ const AGREEMENT_TRAFFIC_SCRIPT = await Deno.readTextFile(
   new URL("../public/agreement-traffic.js", import.meta.url),
 );
 
+const POLLING_SCRIPT = await Deno.readTextFile(
+  new URL("../public/connection-polling.js", import.meta.url),
+);
+
 const DIALOG_SCRIPT = `
 (function(){
   function captureOpenClients(params){
@@ -220,30 +224,6 @@ const DIALOG_SCRIPT = `
     });
   }
   returnToActionResult();
-  var busyRows = Array.from(document.querySelectorAll('[data-provisioning-connection]'));
-  var org = new URL(window.location.href).searchParams.get('org');
-  if (org && busyRows.length) {
-    var watched = busyRows.map(function(row){ return row.dataset.provisioningConnection; });
-    var endpoint = '/api/connections/provisioning?' + new URLSearchParams({org: org});
-    var checks = 0;
-    var timer = setInterval(async function(){
-      checks += 1;
-      if (checks === 5) clearInterval(timer);
-      try {
-        var response = await fetch(endpoint, { cache: 'no-store', signal: AbortSignal.timeout(1900) });
-        if (!response.ok) return;
-        var payload = await response.json();
-        if (!Array.isArray(payload.busy)) return;
-        var busy = new Set(payload.busy.map(function(key){ return JSON.stringify(key); }));
-        if (!watched.some(function(key){ return busy.has(key); })) {
-          clearInterval(timer);
-          window.location.reload();
-        }
-      } catch {
-        // Leave the current status in place and try again on the next tick.
-      }
-    }, 2000);
-  }
   // Handle the click before the hydrated design-system button handles the press.
   document.addEventListener('click', function(e){
     document.querySelectorAll('[data-overflow-actions][open], [data-status-popover][open]').forEach(function(menu){
@@ -295,8 +275,10 @@ const EDIT_SCRIPT = `
       var el = els[i];
       var key = el.getAttribute('data-field');
       var type = el.getAttribute('data-field-type');
-      if (type === 'bool') { obj[key] = !!el.checked; }
-      else if (type === 'set') {
+      if (type === 'bool') {
+        // R1 compares the entire token. An omitted flag differs from false.
+        if (el.checked || el.hasAttribute('data-field-present')) obj[key] = el.checked;
+      } else if (type === 'set') {
         var arr = (el.value||'').split(/[\\n,]+/).map(function(s){return s.trim();}).filter(Boolean);
         obj[key] = arr;
       } else {
@@ -579,7 +561,7 @@ function submittedByLabel(policyVersion?: string): {
   if (!policyVersion) return null;
   if (policyVersion === "SDX.R0.00")
     return {
-      label: "SDX",
+      label: "P2P",
       cls: "bg-surface-blue-tint text-bc-blue border-border",
     };
   if (policyVersion === "SDX.R1.00")
@@ -906,15 +888,15 @@ function EditFieldInput({
   source?: Record<string, unknown>;
 }) {
   if (field.type === "bool") {
+    const value = pickKey(source, field.key);
     return (
       <label className="flex items-center gap-2 py-0.5">
         <input
           type="checkbox"
           data-field={field.key}
           data-field-type="bool"
-          defaultChecked={Boolean(
-            pickKey(source, field.key),
-          )}
+          data-field-present={value !== undefined ? "" : undefined}
+          defaultChecked={Boolean(value)}
           className="rounded border-border"
         />
         <span className="text-xs text-ink-secondary">
@@ -1429,7 +1411,11 @@ export function ConnectionCard({
     },
   ].filter((action) => action !== false);
   return (
-    <article data-connection-service={conn.serviceId} className="bg-white border border-border rounded-lg">
+    <article
+      data-connection-service={conn.serviceId}
+      data-connection-key={JSON.stringify([conn.id ?? "", conn.clientId, conn.serviceId])}
+      className="bg-white border border-border rounded-lg"
+    >
       <div className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -1457,17 +1443,23 @@ export function ConnectionCard({
             retryAction.control}
           {primaryAction?.control}
           {busy && conn.isApproved && (
-            <span
-              role="status"
-              data-provisioning-connection={JSON.stringify([conn.id ?? "", conn.clientId, conn.serviceId])}
-              className="inline-flex items-center gap-2 text-sm text-ink-secondary"
-            >
-              <span
-                aria-hidden="true"
-                className="h-4 w-4 shrink-0 rounded-full border-2 border-bc-blue border-r-transparent motion-safe:animate-spin"
-              />
-              Lifecycle action in progress
-            </span>
+            <div data-provisioning-connection="" className="text-sm text-ink-secondary">
+              <span role="status">
+                <span data-polling-active="">
+                  <span
+                    aria-hidden="true"
+                    className="mr-2 inline-block h-4 w-4 align-middle rounded-full border-2 border-bc-blue border-r-transparent motion-safe:animate-spin"
+                  />
+                  Lifecycle action in progress
+                </span>
+                <span data-polling-timeout="" hidden>
+                  Status checks paused after 15 seconds. Changes may still be applying.
+                </span>
+              </span>{" "}
+              <button type="button" hidden data-polling-resume="" className="font-semibold text-link underline">
+                Continue polling for 15 seconds
+              </button>
+            </div>
           )}
           <OverflowActions id={`actions-${editId}`} actions={additionalActions} />
         </div>
@@ -2103,7 +2095,7 @@ export function ConnectionsPage({
           </div>
         ) : (
           <>
-            <div id="connection-results" className="flex flex-wrap items-end justify-between gap-3 mb-5">
+            <div id="connection-results" data-loaded={error ? "false" : "true"} className="flex flex-wrap items-end justify-between gap-3 mb-5">
               <div>
                 <h2 className="text-2xl font-bold text-bc-blue">
                   {selectedOrg.title}
@@ -2112,7 +2104,7 @@ export function ConnectionsPage({
                   {selectedOrg.member.memberClass}/
                   {selectedOrg.member.memberId}
                 </p>
-                <p className="text-ink-secondary text-sm mt-1">
+                <p data-connection-count="" className="text-ink-secondary text-sm mt-1">
                   {visibleConnections.length} connection
                   {visibleConnections.length === 1 ? "" : "s"}{" "}
                   across {groups.length} client
@@ -2180,7 +2172,7 @@ export function ConnectionsPage({
       </dialog>
 
       <script
-        dangerouslySetInnerHTML={{ __html: AGREEMENT_TRAFFIC_SCRIPT + DIALOG_SCRIPT }}
+        dangerouslySetInnerHTML={{ __html: AGREEMENT_TRAFFIC_SCRIPT + DIALOG_SCRIPT + POLLING_SCRIPT }}
       />
       <script
         dangerouslySetInnerHTML={{ __html: EDIT_SCRIPT }}

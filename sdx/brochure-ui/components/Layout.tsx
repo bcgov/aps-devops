@@ -33,7 +33,7 @@ export function Layout({
           name="viewport"
           content="width=device-width, initial-scale=1.0"
         />
-        <title>{`${title} | BC SDX Catalogue`}</title>
+        <title>{`${title} | BC P2P Catalogue`}</title>
         {/* BC Sans font (required by the B.C. Design System) and the
             official B.C. Design Tokens (@bcgov/design-tokens), vendored as
             plain CSS custom properties in public/css/design-tokens.css. */}
@@ -249,6 +249,16 @@ export function Layout({
             color: var(--typography-color-primary);
             gap: 0.5rem;
           }
+          .sdx-banner-message {
+            padding: 0.25rem 1rem;
+            background: #fcba19;
+            color: #013366;
+            font-size: 0.875rem;
+            font-weight: 600;
+            line-height: 1.4;
+            text-align: center;
+            overflow-wrap: anywhere;
+          }
           .sdx-main-nav {
             background: #fff;
             border-bottom: 1px solid var(--surface-color-border-default);
@@ -391,6 +401,7 @@ export function Layout({
           authEnabled={authEnabled}
           hideMainNav={hideMainNav}
           bannerTitle={bannerTitle ?? config.bannerTitle}
+          bannerMessage={config.bannerMessage}
           bannerHref={bannerHref}
         />
         <main id="main-content" tabIndex={-1} className="flex-1">{children}</main>

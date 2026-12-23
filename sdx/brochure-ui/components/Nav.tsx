@@ -39,6 +39,7 @@ interface NavProps {
   authEnabled?: boolean;
   hideMainNav?: boolean;
   bannerTitle?: string;
+  bannerMessage?: string;
   bannerHref?: string;
 }
 
@@ -47,7 +48,8 @@ export function Nav({
   user,
   authEnabled,
   hideMainNav,
-  bannerTitle = "Secure Data Exchange",
+  bannerTitle = "Peer-to-Peer (P2P)",
+  bannerMessage,
   bannerHref = "/",
 }: NavProps) {
   const displayName =
@@ -63,6 +65,7 @@ export function Nav({
   const islandProps = {
     currentPath,
     bannerTitle,
+    bannerMessage,
     bannerHref,
     helpUrl: "/help",
     hideMainNav,
@@ -154,6 +157,7 @@ export function Nav({
           )}
         </div>
       </header>
+      {bannerMessage && <div className="sdx-banner-message">{bannerMessage}</div>}
       {!hideMainNav && (
         <nav id="sdx-main-menu" className="sdx-main-nav" aria-label="Main navigation">
           <div className="sdx-main-nav-inner">

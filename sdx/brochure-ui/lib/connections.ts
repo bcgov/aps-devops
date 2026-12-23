@@ -17,7 +17,7 @@ export class SdxApiError extends Error {
   status: number;
   body: string;
   constructor(status: number, body: string) {
-    super(`SDX API ${status}: ${body || "(no body)"}`);
+    super(`P2P API ${status}: ${body || "(no body)"}`);
     this.status = status;
     this.body = body;
   }
@@ -67,7 +67,7 @@ export async function getClientDetail(
   return await res.json();
 }
 
-// The SDX API sometimes returns scopes and the requester as `{ name }` objects
+// The P2P API sometimes returns scopes and the requester as `{ name }` objects
 // rather than the bare strings our types (and the UI) expect. Coerce them at the
 // boundary so components can render `scopes`/`requester` directly as text.
 function toName(v: unknown): string {

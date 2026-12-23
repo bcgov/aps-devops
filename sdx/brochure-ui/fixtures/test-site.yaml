@@ -1,6 +1,6 @@
 site:
-  title: SDX Test Catalogue
-  description: Fixture for SDX UI tests
+  title: P2P Test Catalogue
+  description: Fixture for P2P UI tests
   subtitle: Test
 support_url: https://support.example/
 defaultEnvironment: apsdev

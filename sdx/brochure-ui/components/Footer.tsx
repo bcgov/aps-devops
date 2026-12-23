@@ -1,3 +1,4 @@
+import { P2P_DOCS_URL } from "../lib/links.ts";
 import { BUILD_LABEL } from "../lib/build-info.ts";
 
 // B.C. Design System Footer anatomy:
@@ -19,7 +20,7 @@ export function Footer() {
     // replaces this element's children. See the equivalent comment in
     // components/Nav.tsx.
     <div className="mt-16" data-bcds-island="AppFooter"
-      data-bcds-props={JSON.stringify({ buildLabel: BUILD_LABEL })}
+      data-bcds-props={JSON.stringify({ buildLabel: BUILD_LABEL, docsUrl: P2P_DOCS_URL })}
     >
       {/* Server-rendered fallback. Replaced by the real <Footer>
           (client/AppFooter.tsx) once public/js/client.js loads. */}
@@ -48,7 +49,7 @@ export function Footer() {
               />
               <div className="text-sm text-ink-secondary">
                 <p className="font-semibold text-ink mb-1">
-                  BC Government Secure Data Exchange
+                  BC Government Peer-to-Peer (P2P)
                 </p>
                 <p>API Program Services · Connected Services BC</p>
                 <p className="mt-2 text-xs" data-testid="footer-version">
@@ -101,7 +102,7 @@ export function Footer() {
                 Accessibility
               </a>
               <a
-                href="https://developer.gov.bc.ca/docs/default/component/aps-infra-platform-docs/concepts/secure-data-exchange/"
+                href={P2P_DOCS_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hover:text-bc-blue hover:underline transition-colors rounded-sm"

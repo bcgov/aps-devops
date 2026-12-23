@@ -10,9 +10,9 @@ interface OnboardingInvitePageProps {
 
 const NEXT_STEPS = [
   "APS Operations starts the onboarding blueprint with a kickoff.",
-  "The organization and subsystem are created in SDX.",
+  "The organization and subsystem are created in P2P.",
   "This integration id is linked to that subsystem.",
-  "APS Operations marks the held task complete. SDX then submits the original access request for approval.",
+  "APS Operations marks the held task complete. P2P then submits the original access request for approval.",
 ];
 
 export function OnboardingInvitePage({
@@ -28,11 +28,11 @@ export function OnboardingInvitePage({
       <div className="bg-[#003366] text-white">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10">
           <h1 className="text-3xl font-bold mb-2">
-            Continue onboarding in SDX
+            Continue onboarding in P2P
           </h1>
           <p className="text-blue-200">
-            Common SSO asked SDX for API access. This application is not
-            onboarded to SDX yet, so the access request is held until
+            Common SSO asked P2P for API access. This application is not
+            onboarded to P2P yet, so the access request is held until
             onboarding finishes.
           </p>
         </div>
@@ -68,10 +68,10 @@ export function OnboardingInvitePage({
               id="sign-in-heading"
               className="text-xl font-bold text-[#003366] mb-2"
             >
-              Sign in to SDX
+              Sign in to P2P
             </h2>
             <p className="text-gray-700 leading-relaxed mb-4">
-              Sign in with your SDX account.
+              Sign in with your P2P account.
               {hasIntegrationId
                 ? " This page keeps the integration id in the link so you can carry it into that flow."
                 : ""}

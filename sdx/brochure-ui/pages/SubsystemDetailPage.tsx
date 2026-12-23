@@ -281,7 +281,7 @@ export function SubsystemDetailPage({
       <div className="bg-surface-muted border-b border-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
           <h2 className="text-xs font-semibold text-ink-secondary uppercase tracking-wide mb-3">
-            Identifier in Secure Data Exchange
+            Identifier in P2P
           </h2>
           <div className="flex items-center gap-2 mb-5">
             <code className="font-mono text-lg font-semibold text-bc-blue bg-white border border-border rounded-lg px-4 py-3">
@@ -295,7 +295,7 @@ export function SubsystemDetailPage({
       {/* Trust keysets — present only when the subsystem publishes keys */}
       <TrustKeysets
         keysets={subsystemKeys}
-        description="Public keys published for this subsystem in the SDX JWKS registry, by environment."
+        description="Public keys published for this subsystem in the P2P JWKS registry, by environment."
       />
 
       {/* Contacts section */}

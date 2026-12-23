@@ -417,7 +417,7 @@ export function TrustPage({
           <h1 className="text-3xl font-bold mb-3">Trust Services</h1>
           <p className="text-ink-invert-secondary max-w-2xl">
             Authorized certificate authorities, timestamp authorities, and public keyset registries used to verify
-            Secure Data Exchange participating identities and messages.
+            the identities and messages of P2P participants.
           </p>
         </div>
       </div>

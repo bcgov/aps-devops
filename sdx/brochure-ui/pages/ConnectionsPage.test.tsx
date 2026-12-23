@@ -346,3 +346,42 @@ Deno.test("a subsystem can participate in both connection request views", () => 
     }
   }
 });
+
+Deno.test("inactive R1 edit distinguishes explicit false from absent provider token flags", () => {
+  const html = renderToStaticMarkup(
+    <ConnectionCard
+      org="provider"
+      canApprove={false}
+      conn={{
+        id: "connection-1",
+        clientId: "MIN.CLIENT.APP",
+        serviceId: "API.v1",
+        policyVersion: "SDX.R1.00",
+        isApproved: true,
+        isActive: false,
+        serviceResources: {
+          subsystemId: "MIN.PROVIDER.APP",
+          gatewayPatterns: {
+            "sdx-p2p-provider.r1": {
+              upgrades: {
+                token: {
+                  allowed_aud: "exchange",
+                  allowed_iss: "https://issuer.example",
+                  consumer_match: false,
+                },
+              },
+            },
+          },
+        },
+      }}
+    />,
+  );
+  const provider = html.split('data-pattern-key="sdx-p2p-provider.r1"')[1];
+  for (const key of ["consumerMatch", "consumerMatchClaimCustomId", "consumerMatchIgnoreNotFound"]) {
+    const input = provider.match(new RegExp('<input[^>]*data-field="' + key + '"[^>]*>'))?.[0];
+    if (!input || input.includes("checked") ||
+      input.includes("data-field-present") !== (key === "consumerMatch")) {
+      throw new Error(`Incorrect initial provider flag state for ${key}`);
+    }
+  }
+});

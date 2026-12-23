@@ -81,7 +81,7 @@ function RuntimeGroupCard({
         )}
         {group.sdxEndpoint && (
           <>
-            <dt className="text-ink-secondary">SDX endpoint</dt>
+            <dt className="text-ink-secondary">P2P endpoint</dt>
             <dd className="font-mono text-ink break-all">
               {group.sdxEndpoint}
             </dd>

@@ -44,8 +44,8 @@ export function OrganizationsPage({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
           <h1 className="text-3xl font-bold mb-2">Organizations</h1>
           <p className="text-ink-invert-secondary">
-            {organizations.length} organization{organizations.length !== 1 ? "s" : ""} participating in the
-            BC Government Secure Data Exchange
+            {organizations.length} organization{organizations.length !== 1 ? "s" : ""} participating in
+            BC Government P2P
           </p>
         </div>
       </div>
