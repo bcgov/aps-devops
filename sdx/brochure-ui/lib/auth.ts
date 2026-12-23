@@ -15,7 +15,6 @@ export const authEnabled = !!(
 );
 
 const SESSION_COOKIE = "sdx_session";
-const SESSION_TAIL = "sdx_session_2";
 const AUTH_COOKIE = "sdx_auth";
 const SESSION_TTL = 60 * 60 * 8; // 8h
 
@@ -33,12 +32,8 @@ function getAs(): Promise<oauth.AuthorizationServer> {
   if (!asPromise) {
     const issuer = new URL(ISSUER!);
     asPromise = oauth
-      .discoveryRequest(issuer, { signal: AbortSignal.timeout(10000) })
-      .then((res) => oauth.processDiscoveryResponse(issuer, res))
-      .catch((error) => {
-        asPromise = null;
-        throw error;
-      });
+      .discoveryRequest(issuer)
+      .then((res) => oauth.processDiscoveryResponse(issuer, res));
   }
   return asPromise;
 }
@@ -153,162 +148,22 @@ function redirectUri(req: Request): string {
   return new URL("/auth/callback", publicBase(req)).toString();
 }
 
-interface Session {
-  user: SessionUser;
-  refreshToken?: string;
-  accessExpires: number;
-}
-
-const now = () => Math.floor(Date.now() / 1000);
-
-// Keep both tokens confidential across replicas sharing SESSION_SECRET.
-let sessionKey: Promise<CryptoKey> | undefined;
-function getSessionKey() {
-  return sessionKey ??= crypto.subtle.digest(
-    "SHA-256",
-    enc.encode("sdx-session:" + SESSION_SECRET),
-  )
-    .then((key) =>
-      crypto.subtle.importKey("raw", key, "AES-GCM", false, [
-        "encrypt",
-        "decrypt",
-      ])
-    );
-}
-
-function clearSession(req: Request, headers: Headers) {
-  for (const name of [SESSION_COOKIE, SESSION_TAIL]) {
-    headers.append("set-cookie", name + "=" + cookieFlags(req) + "; Max-Age=0");
-  }
-}
-
-async function writeSession(req: Request, headers: Headers, session: Session) {
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const encrypted = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv },
-    await getSessionKey(),
-    enc.encode(JSON.stringify(session)),
-  );
-  // A pair of JWTs can exceed the browser's per-cookie size limit.
-  const value = b64u(iv) + b64u(encrypted);
-  const flags = cookieFlags(req) + "; Max-Age=" +
-    Math.max(0, session.user.exp - now());
-  const tail = value.slice(3800);
-  headers.append(
-    "set-cookie",
-    SESSION_COOKIE + "=" + (tail ? "+" : "") + value.slice(0, 3800) + flags,
-  );
-  if (tail) {
-    headers.append("set-cookie", SESSION_TAIL + "=" + tail + flags);
-  } else if (parseCookies(req.headers.get("cookie"))[SESSION_TAIL]) {
-    headers.append(
-      "set-cookie",
-      SESSION_TAIL + "=" + cookieFlags(req) + "; Max-Age=0",
-    );
-  }
-}
-
-async function readSession(
-  cookies: Record<string, string>,
-): Promise<Session | null> {
-  const first = cookies[SESSION_COOKIE];
-  const value = first.startsWith("+")
-    ? first.slice(1) + (cookies[SESSION_TAIL] ?? "")
-    : first;
+export async function getCurrentUser(
+  req: Request,
+): Promise<SessionUser | null> {
+  if (!authEnabled) return null;
+  const cookies = parseCookies(req.headers.get("cookie"));
+  const token = cookies[SESSION_COOKIE];
+  if (!token) return null;
+  const payload = await verify(token);
+  if (!payload) return null;
   try {
-    const plain = await crypto.subtle.decrypt(
-      { name: "AES-GCM", iv: b64uDecode(value.slice(0, 16)) },
-      await getSessionKey(),
-      b64uDecode(value.slice(16)),
-    );
-    const session: Session = JSON.parse(dec.decode(plain));
-    return session.user.exp > now() ? session : null;
+    const data = JSON.parse(dec.decode(b64uDecode(payload))) as SessionUser;
+    if (data.exp && Math.floor(Date.now() / 1000) > data.exp) return null;
+    return data;
   } catch {
     return null;
   }
-}
-
-function tokenExpiry(result: oauth.TokenEndpointResponse, fallback: number) {
-  if (typeof result.expires_in === "number") return now() + result.expires_in;
-  // Some issuers omit expires_in. Use JWT exp only as a scheduling hint.
-  const parts = result.access_token.split(".");
-  if (parts.length === 3) {
-    try {
-      const { exp } = JSON.parse(dec.decode(b64uDecode(parts[1])));
-      if (typeof exp === "number") return exp;
-    } catch {
-      // Opaque access token.
-    }
-  }
-  return fallback;
-}
-
-async function refresh(session: Session): Promise<Session | null> {
-  const as = await getAs();
-  const c = client();
-  const response = await oauth.refreshTokenGrantRequest(
-    as,
-    c,
-    session.refreshToken!,
-    {
-      signal: AbortSignal.timeout(10000),
-    },
-  );
-  const result = await oauth.processRefreshTokenResponse(as, c, response);
-  if (oauth.isOAuth2Error(result)) {
-    if (result.error === "invalid_grant") return null;
-    throw new Error("Refresh unavailable");
-  }
-  const claims = oauth.getValidatedIdTokenClaims(result);
-  if (claims && claims.sub !== session.user.sub) return null;
-  return {
-    user: { ...session.user, accessToken: result.access_token },
-    refreshToken: result.refresh_token ?? session.refreshToken,
-    accessExpires: tokenExpiry(result, claims?.exp ?? now() + 60),
-  };
-}
-
-// Parallel requests in one worker must share a rotating refresh token.
-const pending = new Map<string, Promise<Session | null>>();
-
-export async function withSession(
-  req: Request,
-  handle: (user: SessionUser | null) => Response | Promise<Response>,
-): Promise<Response> {
-  if (!authEnabled) return handle(null);
-  const cookies = parseCookies(req.headers.get("cookie"));
-  if (!cookies[SESSION_COOKIE]) return handle(null);
-  const session = await readSession(cookies);
-  if (session?.refreshToken && session.accessExpires <= now() + 30) {
-    const key = session.refreshToken;
-    let request = pending.get(key);
-    if (!request) {
-      request = refresh(session).finally(() => pending.delete(key));
-      pending.set(key, request);
-    }
-    let renewed: Session | null;
-    try {
-      renewed = await request;
-    } catch {
-      if (session.accessExpires > now() && session.user.exp > now()) {
-        return handle(session.user);
-      }
-      return new Response("Sign-in temporarily unavailable. Please retry.", {
-        status: 503,
-        headers: { "retry-after": "5", "cache-control": "no-store" },
-      });
-    }
-    if (renewed && renewed.accessExpires > now() && renewed.user.exp > now()) {
-      const response = await handle(renewed.user);
-      await writeSession(req, response.headers, renewed);
-      return response;
-    }
-  } else if (session && session.accessExpires > now()) {
-    return handle(session.user);
-  }
-  const response = await handle(null);
-  clearSession(req, response.headers);
-  return response;
 }
 
 export async function startLogin(
@@ -389,35 +244,44 @@ export async function completeLogin(req: Request): Promise<Response> {
     return new Response("no id token claims", { status: 400 });
   }
 
-  const accessExpires = tokenExpiry(result, claims.exp);
-  const limit = now() + SESSION_TTL;
+  const exp =
+    typeof claims.exp === "number"
+      ? claims.exp
+      : Math.floor(Date.now() / 1000) + SESSION_TTL;
+  const accessToken =
+    typeof result.access_token === "string" ? result.access_token : undefined;
   const user: SessionUser = {
     sub: String(claims.sub),
     name: typeof claims.name === "string" ? claims.name : undefined,
     email: typeof claims.email === "string" ? claims.email : undefined,
-    preferred_username: typeof claims.preferred_username === "string"
-      ? claims.preferred_username
-      : undefined,
-    exp: result.refresh_token
-      ? limit
-      : Math.min(limit, claims.exp, accessExpires),
-    accessToken: result.access_token,
+    preferred_username:
+      typeof claims.preferred_username === "string"
+        ? claims.preferred_username
+        : undefined,
+    exp: Math.min(exp, Math.floor(Date.now() / 1000) + SESSION_TTL),
+    accessToken,
   };
+
+  const sessionPayload = b64u(enc.encode(JSON.stringify(user)));
+  const sessionToken = await sign(sessionPayload);
+  const maxAge = Math.max(60, user.exp - Math.floor(Date.now() / 1000));
 
   const headers = new Headers();
   headers.append("location", st.returnTo || "/");
-  await writeSession(req, headers, {
-    user,
-    accessExpires,
-    refreshToken: result.refresh_token,
-  });
+  headers.append(
+    "set-cookie",
+    `${SESSION_COOKIE}=${sessionToken}${cookieFlags(req)}; Max-Age=${maxAge}`,
+  );
   headers.append("set-cookie", `${AUTH_COOKIE}=${cookieFlags(req)}; Max-Age=0`);
   return new Response(null, { status: 302, headers });
 }
 
 export async function logout(req: Request): Promise<Response> {
   const headers = new Headers();
-  clearSession(req, headers);
+  headers.append(
+    "set-cookie",
+    `${SESSION_COOKIE}=${cookieFlags(req)}; Max-Age=0`,
+  );
 
   let location = "/";
   if (authEnabled) {
