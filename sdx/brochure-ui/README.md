@@ -1,5 +1,16 @@
 # P2P Brochure
 
+## Sign-in sessions
+
+Configure the OIDC client to issue refresh tokens for the authorization code
+flow. If the issuer requires an extra scope, include it in `OIDC_SCOPES`
+alongside the default `openid profile email`. All replicas must use the same
+high-entropy `SESSION_SECRET` to decrypt the HttpOnly session cookies.
+
+Requests renew the access token when it has 30 seconds or less remaining.
+Sessions last at most eight hours from sign-in. Without a refresh token, the
+session ends when the access or ID token expires, whichever comes first.
+
 ## AI Prompt
 
 - Look for files in current directory only
