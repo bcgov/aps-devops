@@ -35,8 +35,8 @@ import { createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { ISLAND_REGISTRY } from "./island-registry.tsx";
 
-function boot() {
-  const nodes = document.querySelectorAll<HTMLElement>("[data-bcds-island]");
+function mountIslands(container: ParentNode) {
+  const nodes = container.querySelectorAll<HTMLElement>("[data-bcds-island]");
   for (const el of nodes) {
     const name = el.dataset.bcdsIsland;
     if (!name) continue;
@@ -56,6 +56,13 @@ function boot() {
     }
     createRoot(el).render(createElement(Component, props));
   }
+}
+
+function boot() {
+  mountIslands(document);
+  document.addEventListener("connection-refreshed", (event) => {
+    if (event.target instanceof HTMLElement) mountIslands(event.target);
+  });
 }
 
 if (document.readyState === "loading") {
