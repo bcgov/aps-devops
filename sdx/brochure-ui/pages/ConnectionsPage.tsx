@@ -295,8 +295,10 @@ const EDIT_SCRIPT = `
       var el = els[i];
       var key = el.getAttribute('data-field');
       var type = el.getAttribute('data-field-type');
-      if (type === 'bool') { obj[key] = !!el.checked; }
-      else if (type === 'set') {
+      if (type === 'bool') {
+        // R1 compares the entire token. An omitted flag differs from false.
+        if (el.checked || el.hasAttribute('data-field-present')) obj[key] = el.checked;
+      } else if (type === 'set') {
         var arr = (el.value||'').split(/[\\n,]+/).map(function(s){return s.trim();}).filter(Boolean);
         obj[key] = arr;
       } else {
@@ -906,15 +908,15 @@ function EditFieldInput({
   source?: Record<string, unknown>;
 }) {
   if (field.type === "bool") {
+    const value = pickKey(source, field.key);
     return (
       <label className="flex items-center gap-2 py-0.5">
         <input
           type="checkbox"
           data-field={field.key}
           data-field-type="bool"
-          defaultChecked={Boolean(
-            pickKey(source, field.key),
-          )}
+          data-field-present={value !== undefined ? "" : undefined}
+          defaultChecked={Boolean(value)}
           className="rounded border-border"
         />
         <span className="text-xs text-ink-secondary">
